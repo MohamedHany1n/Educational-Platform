@@ -31,6 +31,8 @@
                     <ul class="navbar-nav">
                         @if (User.Identity != null && User.Identity.IsAuthenticated)
                         {
+                          
+
                             @if (User.IsInRole("Admin"))
                             {
                                 <li class="nav-item">
@@ -93,6 +95,11 @@
                                         </a>
                                     </li>
                              }
+
+                            <li class="nav-item me-2">
+                                @await Component.InvokeAsync("NotificationBell")
+                            </li>
+
                             <li class="nav-item">
                                 <span class="nav-link text-dark">مرحباً، @User.Identity.Name</span>
                             </li>
@@ -104,9 +111,12 @@
                                     <button type="submit" class="btn btn-link nav-link text-danger">تسجيل خروج</button>
                                 </form>
                             </li>
+
                         }
                         else
                         {
+                            
+                            
                             <li class="nav-item">
                                 <a class="nav-link text-dark" asp-controller="Account" asp-action="Login">دخول</a>
                             </li>
