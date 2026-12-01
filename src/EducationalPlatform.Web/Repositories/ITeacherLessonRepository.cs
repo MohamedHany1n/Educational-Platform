@@ -12,4 +12,5 @@ public interface ITeacherLessonRepository
     Task SaveChangesAsync();
     Task<bool> HasProgressAsync(int lessonId);
     Task DeleteLessonAsync(Lesson lesson);
+    Task<List<int>> GetEnrolledStudentIdsAsync(int courseId);
 }

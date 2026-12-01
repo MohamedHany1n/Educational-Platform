@@ -1,16 +1,18 @@
 ﻿using EducationalPlatform.Web.Data;
 using EducationalPlatform.Web.Models;
 using EducationalPlatform.Web.Models.Enums;
-using EducationalPlatform.Web.Models.ViewModels.Exam;
 using EducationalPlatform.Web.Models.ViewModels;
+using EducationalPlatform.Web.Models.ViewModels.Exam;
+using EducationalPlatform.Web.Models.ViewModels.Exam;
+using EducationalPlatform.Web.Services;
 using global::EducationalPlatform.Web.Data;
 using global::EducationalPlatform.Web.Models;
 using global::EducationalPlatform.Web.Models.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using EducationalPlatform.Web.Services;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
-using EducationalPlatform.Web.Models.ViewModels.Exam;
 using System.Security.Claims;
 
 
@@ -20,10 +22,13 @@ namespace EducationalPlatform.Web.Controllers;
 public class ExamsController : Controller
 {
     private readonly ApplicationDbContext _context;
-
-    public ExamsController(ApplicationDbContext context)
+    private readonly INotificationService _notificationService;
+    public ExamsController(
+     ApplicationDbContext context,
+     INotificationService notificationService)
     {
         _context = context;
+        _notificationService = notificationService;
     }
 
     // GET: Exams/Create
@@ -350,9 +355,6 @@ public class ExamsController : Controller
         return View(model);
     }
 
-
-
-
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> TogglePublish(int id)
@@ -372,7 +374,6 @@ public class ExamsController : Controller
         if (exam == null)
             return NotFound();
 
-        // Prevent publishing an exam without questions
         if (!exam.IsPublished)
         {
             bool hasQuestions = await _context.Questions
@@ -391,12 +392,33 @@ public class ExamsController : Controller
 
         await _context.SaveChangesAsync();
 
+        if (exam.IsPublished)
+        {
+            var studentIds = await _context.Enrollments
+                .Where(e => e.CourseId == exam.CourseId)
+                .Select(e => e.StudentId)
+                .Distinct()
+                .ToListAsync();
+
+            foreach (var studentId in studentIds)
+            {
+                await _notificationService.CreateAsync(
+                    studentId,
+                    "امتحان جديد متاح",
+                    $"تم نشر امتحان جديد: {exam.Title}",
+                    "NewExam",
+                    "/StudentExams/Available");
+            }
+        }
+
         TempData["SuccessMessage"] = exam.IsPublished
             ? "تم نشر الامتحان بنجاح."
             : "تم إلغاء نشر الامتحان.";
 
         return RedirectToAction(nameof(MyExams));
     }
+
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(EditExamViewModel model)
@@ -700,6 +722,12 @@ public class ExamsController : Controller
         attempt.Status = AttemptStatus.Graded;
 
         await _context.SaveChangesAsync();
+        await _notificationService.CreateAsync(
+    attempt.StudentId,
+    "نتيجة الامتحان جاهزة",
+    $"انتهى تصحيح امتحان {attempt.Exam.Title} وأصبحت نتيجتك النهائية متاحة.",
+    "ExamGraded",
+    "/StudentExams/History");
 
         TempData["SuccessMessage"] = "Exam attempt graded successfully.";
 

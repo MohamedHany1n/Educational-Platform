@@ -5,6 +5,7 @@ using EducationalPlatform.Web.Repositories;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using EducationalPlatform.Web.Data;
 
 namespace EducationalPlatform.Web.Services;
 
@@ -13,12 +14,27 @@ public class AdminService : IAdminService
     private readonly IAdminRepository _adminRepository;
     private readonly UserManager<ApplicationUser> _userManager;
 
+    private readonly ApplicationDbContext _context;
+    private readonly INotificationService _notificationService;
+
+    //public AdminService(
+    //    IAdminRepository adminRepository,
+    //    UserManager<ApplicationUser> userManager)
+    //{
+    //    _adminRepository = adminRepository;
+    //    _userManager = userManager;
+    //}
+
     public AdminService(
-        IAdminRepository adminRepository,
-        UserManager<ApplicationUser> userManager)
+    IAdminRepository adminRepository,
+    UserManager<ApplicationUser> userManager,
+    ApplicationDbContext context,
+    INotificationService notificationService)
     {
         _adminRepository = adminRepository;
         _userManager = userManager;
+        _context = context;
+        _notificationService = notificationService;
     }
 
     public async Task<AdminDashboardViewModel> GetDashboardStatsAsync()
@@ -120,11 +136,59 @@ public class AdminService : IAdminService
     public async Task<List<PaymentRequest>> GetPaymentRequestsAsync(PaymentStatus? status = null)
         => await _adminRepository.GetPaymentRequestsAsync(status);
 
-    public async Task<(bool Success, string Message)> ApprovePaymentAsync(int paymentRequestId, int adminId)
-        => await _adminRepository.ApprovePaymentAsync(paymentRequestId, adminId);
+    public async Task<(bool Success, string Message)> ApprovePaymentAsync(
+    int paymentRequestId,
+    int adminId)
+    {
+        var studentId = await _context.PaymentRequests
+            .Where(p => p.Id == paymentRequestId)
+            .Select(p => (int?)p.StudentId)
+            .FirstOrDefaultAsync();
 
-    public async Task<(bool Success, string Message)> RejectPaymentAsync(int paymentRequestId, int adminId, string rejectionReason)
-        => await _adminRepository.RejectPaymentAsync(paymentRequestId, adminId, rejectionReason);
+        var result = await _adminRepository.ApprovePaymentAsync(
+            paymentRequestId,
+            adminId);
+
+        if (!result.Success || !studentId.HasValue)
+            return result;
+
+        await _notificationService.CreateAsync(
+            studentId.Value,
+            "تم قبول إيصال الدفع",
+            "تم قبول إيصال الدفع الخاص بك وتفعيل اشتراكك في الكورس.",
+            "PaymentApproved",
+            "/Notifications");
+
+        return result;
+    }
+
+    public async Task<(bool Success, string Message)> RejectPaymentAsync(
+    int paymentRequestId,
+    int adminId,
+    string rejectionReason)
+    {
+        var studentId = await _context.PaymentRequests
+            .Where(p => p.Id == paymentRequestId)
+            .Select(p => (int?)p.StudentId)
+            .FirstOrDefaultAsync();
+
+        var result = await _adminRepository.RejectPaymentAsync(
+            paymentRequestId,
+            adminId,
+            rejectionReason);
+
+        if (!result.Success || !studentId.HasValue)
+            return result;
+
+        await _notificationService.CreateAsync(
+            studentId.Value,
+            "تم رفض إيصال الدفع",
+            $"تم رفض إيصال الدفع الخاص بك. سبب الرفض: {rejectionReason.Trim()}",
+            "PaymentRejected",
+            "/Notifications");
+
+        return result;
+    }
     // ---------------- Parents ----------------
 
     public async Task<List<ParentListItemViewModel>> GetParentsAsync()
@@ -502,6 +566,14 @@ public class AdminService : IAdminService
         var result = await _userManager.UpdateAsync(user);
         if (!result.Succeeded)
             return (false, "تعذّر تفعيل الحساب.");
+
+        // Only pending student registrations reach this point (IsPendingRegistrationAsync).
+        await _notificationService.CreateAsync(
+            user.Id,
+            "تم تفعيل حسابك",
+            "تمت الموافقة على حسابك ويمكنك الآن استخدام المنصة.",
+            "AccountApproved",
+            "/StudentCourses");
 
         return (true, $"تم تفعيل حساب ({user.FullName}) بنجاح.");
     }

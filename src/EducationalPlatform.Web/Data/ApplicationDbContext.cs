@@ -26,6 +26,8 @@ public class ApplicationDbContext
     public DbSet<AttemptAnswer> AttemptAnswers => Set<AttemptAnswer>();
 
     public DbSet<AttemptAnswerOption> AttemptAnswerOptions => Set<AttemptAnswerOption>();
+
+    public DbSet<Notification> Notifications => Set<Notification>();
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -41,6 +43,37 @@ public class ApplicationDbContext
             // SQL Server allows just one NULL in a plain unique index.
             e.Property(u => u.PhoneNumber).HasMaxLength(450);
             e.HasIndex(u => u.PhoneNumber).IsUnique().HasFilter("[PhoneNumber] IS NOT NULL");
+        });
+
+        // ---------- Notifications ----------
+        builder.Entity<Notification>(e =>
+        {
+            e.Property(n => n.Title)
+                .HasMaxLength(150)
+                .IsRequired();
+
+            e.Property(n => n.Message)
+                .HasMaxLength(500)
+                .IsRequired();
+
+            e.Property(n => n.Type)
+                .HasMaxLength(50)
+                .IsRequired();
+
+            e.Property(n => n.Link)
+                .HasMaxLength(300);
+
+            e.HasOne(n => n.User)
+                .WithMany()
+                .HasForeignKey(n => n.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            e.HasIndex(n => new
+            {
+                n.UserId,
+                n.IsRead,
+                n.CreatedAt
+            });
         });
 
         // ---------- Parent <-> Student ----------

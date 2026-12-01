@@ -11,11 +11,16 @@ public class TeacherCourseService : ITeacherCourseService
 
     private readonly ITeacherCourseRepository _repo;
     private readonly IWebHostEnvironment _env;
+    private readonly INotificationService _notificationService;
 
-    public TeacherCourseService(ITeacherCourseRepository repo, IWebHostEnvironment env)
+    public TeacherCourseService(
+        ITeacherCourseRepository repo,
+        IWebHostEnvironment env,
+        INotificationService notificationService)
     {
         _repo = repo;
         _env = env;
+        _notificationService = notificationService;
     }
 
     public async Task<List<CourseListItemViewModel>> GetMyCoursesAsync(int teacherId)
@@ -85,6 +90,8 @@ public class TeacherCourseService : ITeacherCourseService
             course.ThumbnailPath = filePath;
         }
 
+        var wasPublished = course.IsPublished;
+
         course.Title = model.Title.Trim();
         course.Description = model.Description?.Trim();
         course.Price = model.Price;
@@ -92,6 +99,11 @@ public class TeacherCourseService : ITeacherCourseService
 
         await _repo.SaveChangesAsync();
         DeleteThumbnailFile(oldThumbnail);
+
+        // Only when the course just became published (a normal edit of a published course sends nothing).
+        if (!wasPublished && course.IsPublished)
+            await NotifyEnrolledStudentsOfPublishAsync(course);
+
         return (true, "تم تعديل الكورس بنجاح.");
     }
 
@@ -116,7 +128,28 @@ public class TeacherCourseService : ITeacherCourseService
 
         course.IsPublished = !course.IsPublished;
         await _repo.SaveChangesAsync();
+
+        if (course.IsPublished)
+            await NotifyEnrolledStudentsOfPublishAsync(course);
+
         return (true, course.IsPublished ? "تم نشر الكورس." : "تم إلغاء نشر الكورس.");
+    }
+
+    // A brand-new course has no enrolled students, so this matters when a course is published again
+    // (enrolled students keep their access when a course is unpublished).
+    private async Task NotifyEnrolledStudentsOfPublishAsync(Course course)
+    {
+        var studentIds = await _repo.GetEnrolledStudentIdsAsync(course.Id);
+
+        foreach (var studentId in studentIds)
+        {
+            await _notificationService.CreateAsync(
+                studentId,
+                "كورس جديد متاح",
+                $"تم نشر الكورس \"{course.Title}\" ويمكنك متابعته الآن.",
+                "CoursePublished",
+                $"/StudentCourses/Learn/{course.Id}");
+        }
     }
 
     // Deletes an uploaded thumbnail. Only touches files inside uploads/thumbnails.

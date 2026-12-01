@@ -8,6 +8,7 @@ using System.Security.Claims;
 using System.Data;
 using EducationalPlatform.Web.Models;
 using EducationalPlatform.Web.Models.Enums;
+using EducationalPlatform.Web.Services;
 using EducationalPlatform.Web.Models.ViewModels.Exam;
 
 namespace EducationalPlatform.Web.Controllers;
@@ -16,7 +17,7 @@ namespace EducationalPlatform.Web.Controllers;
 public class StudentExamsController : Controller
 {
     private readonly ApplicationDbContext _context;
-
+    private readonly INotificationService _notificationService;
     // SaveAnswer (and the answers posted with Submit) are still accepted for a
     // few seconds after expiry so the browser's final flush at zero is not lost
     // to network latency. Set to 0 for a strict cutoff.
@@ -27,10 +28,15 @@ public class StudentExamsController : Controller
     // clock / latency differences so an automatic submission is never rejected.
     private const int SubmitToleranceSeconds = 3;
 
-    public StudentExamsController(ApplicationDbContext context)
+    public StudentExamsController(
+    ApplicationDbContext context,
+    INotificationService notificationService)
     {
         _context = context;
+        _notificationService = notificationService;
     }
+
+
 
     [HttpGet]
     public async Task<IActionResult> Available()
@@ -537,11 +543,21 @@ public class StudentExamsController : Controller
             }
 
             GradeAndFinalize(
-                attempt,
-                questionsById,
-                now >= expiresAt ? expiresAt : now);
+      attempt,
+      questionsById,
+      now >= expiresAt ? expiresAt : now);
 
             await _context.SaveChangesAsync();
+
+            if (attempt.Status == AttemptStatus.Graded)
+            {
+                await _notificationService.CreateAsync(
+                    studentId,
+                    "نتيجة الامتحان جاهزة",
+                    $"تم تصحيح امتحان {attempt.Exam.Title} وأصبحت نتيجتك متاحة.",
+                    "ExamGraded",
+                    "/StudentExams/History");
+            }
 
             return RedirectToAction(nameof(Available));
         });

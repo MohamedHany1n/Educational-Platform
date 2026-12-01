@@ -7,10 +7,14 @@ namespace EducationalPlatform.Web.Services;
 public class TeacherLessonService : ITeacherLessonService
 {
     private readonly ITeacherLessonRepository _repo;
+    private readonly INotificationService _notificationService;
 
-    public TeacherLessonService(ITeacherLessonRepository repo)
+    public TeacherLessonService(
+        ITeacherLessonRepository repo,
+        INotificationService notificationService)
     {
         _repo = repo;
+        _notificationService = notificationService;
     }
 
     public async Task<CourseLessonsViewModel?> GetCourseLessonsAsync(int courseId, int teacherId)
@@ -80,6 +84,20 @@ public class TeacherLessonService : ITeacherLessonService
         };
 
         await _repo.AddLessonAsync(lesson);
+
+        // The lesson is saved (so lesson.Id is set). Only a newly added lesson notifies:
+        // editing, reordering and deleting do not.
+        var studentIds = await _repo.GetEnrolledStudentIdsAsync(course.Id);
+        foreach (var studentId in studentIds)
+        {
+            await _notificationService.CreateAsync(
+                studentId,
+                "درس جديد متاح",
+                $"تمت إضافة الدرس \"{lesson.Title}\" إلى كورس \"{course.Title}\".",
+                "NewLesson",
+                $"/StudentCourses/Learn/{course.Id}?lessonId={lesson.Id}");
+        }
+
         return (true, "تم إضافة الدرس بنجاح.");
     }
 
