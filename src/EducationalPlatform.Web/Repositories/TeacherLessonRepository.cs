@@ -46,6 +46,14 @@ public class TeacherLessonRepository : ITeacherLessonRepository
 
     public async Task SaveChangesAsync() => await _context.SaveChangesAsync();
 
+    // Active students enrolled in the course (used to send lesson notifications).
+    public async Task<List<int>> GetEnrolledStudentIdsAsync(int courseId)
+        => await _context.Enrollments
+            .Where(e => e.CourseId == courseId && e.Student.IsActive && !e.Student.IsDeleted)
+            .Select(e => e.StudentId)
+            .Distinct()
+            .ToListAsync();
+
     public async Task<bool> HasProgressAsync(int lessonId)
         => await _context.LessonProgress.AnyAsync(p => p.LessonId == lessonId);
 

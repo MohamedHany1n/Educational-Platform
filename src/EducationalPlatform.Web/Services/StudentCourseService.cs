@@ -2,6 +2,7 @@ using EducationalPlatform.Web.Models;
 using EducationalPlatform.Web.Models.Enums;
 using EducationalPlatform.Web.Models.ViewModels.Student;
 using EducationalPlatform.Web.Repositories;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,11 +15,19 @@ public class StudentCourseService : IStudentCourseService
 
     private readonly IStudentCourseRepository _repo;
     private readonly IWebHostEnvironment _env;
+    private readonly INotificationService _notificationService;
+    private readonly UserManager<ApplicationUser> _userManager;
 
-    public StudentCourseService(IStudentCourseRepository repo, IWebHostEnvironment env)
+    public StudentCourseService(
+        IStudentCourseRepository repo,
+        IWebHostEnvironment env,
+        INotificationService notificationService,
+        UserManager<ApplicationUser> userManager)
     {
         _repo = repo;
         _env = env;
+        _notificationService = notificationService;
+        _userManager = userManager;
     }
 
     // ---------- Catalog ----------
@@ -161,7 +170,27 @@ public class StudentCourseService : IStudentCourseService
             throw;
         }
 
+        // The request is saved at this point, so the admins can be told about it.
+        await NotifyAdminsOfNewPaymentAsync(studentId, course.Title);
+
         return (true, "تم إرسال طلب الاشتراك. سيتم تفعيل الكورس بعد مراجعة الإيصال من الإدارة.");
+    }
+
+    private async Task NotifyAdminsOfNewPaymentAsync(int studentId, string courseTitle)
+    {
+        var student = await _userManager.FindByIdAsync(studentId.ToString());
+        var studentName = string.IsNullOrWhiteSpace(student?.FullName) ? "طالب" : student.FullName;
+
+        var admins = await _userManager.GetUsersInRoleAsync("Admin");
+        foreach (var admin in admins.Where(a => a.IsActive && !a.IsDeleted))
+        {
+            await _notificationService.CreateAsync(
+                admin.Id,
+                "طلب دفع جديد",
+                $"أرسل الطالب {studentName} إيصال دفع لكورس \"{courseTitle}\" وينتظر مراجعتك.",
+                "PaymentSubmitted",
+                "/Admin/Payments?status=Pending");
+        }
     }
 
     // ---------- My courses & learning ----------

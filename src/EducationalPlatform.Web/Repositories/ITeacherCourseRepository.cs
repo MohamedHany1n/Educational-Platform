@@ -10,4 +10,5 @@ public interface ITeacherCourseRepository
     Task SaveChangesAsync();
     Task<bool> HasDependenciesAsync(int courseId);
     Task DeleteCourseAsync(Course course);
+    Task<List<int>> GetEnrolledStudentIdsAsync(int courseId);
 }

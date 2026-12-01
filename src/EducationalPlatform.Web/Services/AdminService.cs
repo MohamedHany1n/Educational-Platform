@@ -567,6 +567,14 @@ public class AdminService : IAdminService
         if (!result.Succeeded)
             return (false, "تعذّر تفعيل الحساب.");
 
+        // Only pending student registrations reach this point (IsPendingRegistrationAsync).
+        await _notificationService.CreateAsync(
+            user.Id,
+            "تم تفعيل حسابك",
+            "تمت الموافقة على حسابك ويمكنك الآن استخدام المنصة.",
+            "AccountApproved",
+            "/StudentCourses");
+
         return (true, $"تم تفعيل حساب ({user.FullName}) بنجاح.");
     }
 

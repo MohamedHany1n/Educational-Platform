@@ -1,5 +1,6 @@
 ﻿using EducationalPlatform.Web.Models;
 using EducationalPlatform.Web.Models.ViewModels;
+using EducationalPlatform.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -13,13 +14,16 @@ public class AccountController : Controller
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly SignInManager<ApplicationUser> _signInManager;
+    private readonly INotificationService _notificationService;
 
     public AccountController(
         UserManager<ApplicationUser> userManager,
-        SignInManager<ApplicationUser> signInManager)
+        SignInManager<ApplicationUser> signInManager,
+        INotificationService notificationService)
     {
         _userManager = userManager;
         _signInManager = signInManager;
+        _notificationService = notificationService;
     }
 
     [HttpGet]
@@ -126,6 +130,19 @@ public class AccountController : Controller
         if (result.Succeeded)
         {
             await _userManager.AddToRoleAsync(user, "Student");
+
+            // The account waits for the admin's approval, so tell the admins.
+            var admins = await _userManager.GetUsersInRoleAsync("Admin");
+            foreach (var admin in admins.Where(a => a.IsActive && !a.IsDeleted))
+            {
+                await _notificationService.CreateAsync(
+                    admin.Id,
+                    "طلب تسجيل جديد",
+                    $"سجّل الطالب {user.FullName} حساباً جديداً وينتظر موافقتك.",
+                    "NewRegistration",
+                    "/Admin/PendingUsers");
+            }
+
             TempData["SuccessMessage"] = "تم تسجيل بياناتك بنجاح، حسابك الآن في انتظار موافقة الإدارة.";
             return RedirectToAction(nameof(Login));
         }
