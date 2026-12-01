@@ -1,0 +1,120 @@
+@using EducationalPlatform.Web.Models.Enums
+@model EducationalPlatform.Web.Models.ViewModels.Student.StudentCourseDetailsViewModel
+@{
+    ViewData["Title"] = Model.Title;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1">@Model.Title</h2>
+        <span class="text-muted">المدرس: @Model.TeacherName</span>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">رجوع للكورسات</a>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-8">
+
+        <div class="card shadow-sm mb-4">
+            @if (!string.IsNullOrEmpty(Model.ThumbnailPath))
+            {
+                <img src="@Model.ThumbnailPath" alt="" class="card-img-top" style="max-height:300px;object-fit:cover;" />
+            }
+            <div class="card-body">
+                <h5>عن الكورس</h5>
+                @if (string.IsNullOrWhiteSpace(Model.Description))
+                {
+                    <p class="text-muted mb-0">لا يوجد وصف لهذا الكورس.</p>
+                }
+                else
+                {
+                    <p class="mb-0" style="white-space: pre-line;">@Model.Description</p>
+                }
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header"><h5 class="mb-0">محتوى الكورس (@Model.Lessons.Count درس)</h5></div>
+            <div class="card-body">
+                @if (!Model.Lessons.Any())
+                {
+                    <p class="text-muted text-center my-3">لم يضف المدرس دروساً بعد.</p>
+                }
+                else
+                {
+                    <ol class="list-group list-group-numbered">
+                        @foreach (var l in Model.Lessons)
+                        {
+                            <li class="list-group-item">
+                                <strong>@l.Title</strong>
+                                @if (!string.IsNullOrWhiteSpace(l.Description))
+                                {
+                                    <div class="text-muted small">@l.Description</div>
+                                }
+                            </li>
+                        }
+                    </ol>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <div class="text-center mb-3">
+                    <div class="text-muted small">سعر الكورس</div>
+                    <div class="fs-2 fw-bold">@Model.Price.ToString("0.##") ج.م</div>
+                </div>
+
+                @switch (Model.AccessState)
+                {
+                    case CourseAccessState.Enrolled:
+                        <div class="alert alert-success text-center">أنت مشترك في هذا الكورس.</div>
+                        <a asp-action="Learn" asp-route-id="@Model.Id" class="btn btn-success w-100">ابدأ / تابع التعلم</a>
+                        break;
+
+                    case CourseAccessState.Pending:
+                        <div class="alert alert-warning text-center">
+                            طلب اشتراكك قيد المراجعة من الإدارة. سيتم تفعيل الكورس بعد قبول الإيصال.
+                        </div>
+                        <a asp-action="MyPayments" class="btn btn-outline-primary w-100">متابعة حالة الطلب</a>
+                        break;
+
+                    case CourseAccessState.Rejected:
+                        <div class="alert alert-danger">
+                            تم رفض طلبك السابق.
+                            @if (!string.IsNullOrWhiteSpace(Model.RejectionReason))
+                            {
+                                <div class="small mt-1">السبب: @Model.RejectionReason</div>
+                            }
+                        </div>
+                        <a asp-action="Enroll" asp-route-id="@Model.Id" class="btn btn-primary w-100">إعادة طلب الاشتراك</a>
+                        break;
+
+                    default:
+                        <a asp-action="Enroll" asp-route-id="@Model.Id" class="btn btn-primary w-100">اشترك الآن</a>
+                        <p class="text-muted small text-center mt-3 mb-0">
+                            ادفع ثم ارفع صورة الإيصال، وستقوم الإدارة بمراجعته وتفعيل الكورس.
+                        </p>
+                        break;
+                }
+            </div>
+        </div>
+    </div>
+</div>
