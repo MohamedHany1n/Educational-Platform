@@ -85,9 +85,6 @@
 
                             @if (User.IsInRole("Student"))
                             {
-                                <li class="nav-item"><a class="nav-link fw-bold text-primary" asp-controller="StudentCourses" asp-action="Index">الكورسات</a></li>
-<li class="nav-item"><a class="nav-link fw-bold text-primary" asp-controller="StudentCourses" asp-action="MyCourses">كورساتي</a></li>
-<li class="nav-item"><a class="nav-link fw-bold text-primary" asp-controller="StudentCourses" asp-action="MyPayments">مدفوعاتي</a></li>
                               <li class="nav-item">
                                 <a class="nav-link fw-bold text-primary"  asp-controller="StudentExams" asp-action="Available"> الامتحانات </a> </li>
                                 <li class="nav-item">
@@ -95,7 +92,6 @@
                                             درجاتي
                                         </a>
                                     </li>
-
                              }
                             <li class="nav-item">
                                 <span class="nav-link text-dark">مرحباً، @User.Identity.Name</span>
