@@ -15,6 +15,8 @@ builder.Services.AddScoped<EducationalPlatform.Web.Repositories.ITeacherLessonRe
 builder.Services.AddScoped<EducationalPlatform.Web.Services.ITeacherLessonService, EducationalPlatform.Web.Services.TeacherLessonService>();
 builder.Services.AddScoped<EducationalPlatform.Web.Services.INotificationService, EducationalPlatform.Web.Services.NotificationService>();
 
+builder.Services.AddScoped<EducationalPlatform.Web.Repositories.IStudentCourseRepository, EducationalPlatform.Web.Repositories.StudentCourseRepository>();
+builder.Services.AddScoped<EducationalPlatform.Web.Services.IStudentCourseService, EducationalPlatform.Web.Services.StudentCourseService>();
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 

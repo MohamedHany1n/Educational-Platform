@@ -1,0 +1,90 @@
+@using EducationalPlatform.Web.Models.Enums
+@model List<EducationalPlatform.Web.Models.ViewModels.Student.CourseCardViewModel>
+@{
+    ViewData["Title"] = "الكورسات";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>الكورسات</h2>
+    <a asp-action="MyCourses" class="btn btn-outline-primary">كورساتي</a>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (!Model.Any())
+{
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <p class="text-muted text-center my-4">لا توجد كورسات منشورة حالياً.</p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var c in Model)
+        {
+            <div class="col-md-6 col-lg-4">
+                <div class="card shadow-sm h-100">
+
+                    @if (!string.IsNullOrEmpty(c.ThumbnailPath))
+                    {
+                        <img src="@c.ThumbnailPath" alt="" class="card-img-top" style="height:180px;object-fit:cover;" />
+                    }
+
+                    <div class="card-body d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h5 class="card-title mb-0">@c.Title</h5>
+                            @switch (c.AccessState)
+                            {
+                                case CourseAccessState.Enrolled:
+                                    <span class="badge bg-success">مشترك</span>
+                                    break;
+                                case CourseAccessState.Pending:
+                                    <span class="badge bg-warning text-dark">قيد المراجعة</span>
+                                    break;
+                                case CourseAccessState.Rejected:
+                                    <span class="badge bg-danger">مرفوض</span>
+                                    break;
+                            }
+                        </div>
+
+                        <p class="text-muted small mb-2">المدرس: @c.TeacherName</p>
+
+                        @if (!string.IsNullOrWhiteSpace(c.Description))
+                        {
+                            <p class="small">@c.Description</p>
+                        }
+
+                        <div class="d-flex justify-content-between align-items-center mt-auto mb-3">
+                            <span class="text-muted small">@c.LessonsCount درس</span>
+                            <strong>@c.Price.ToString("0.##") ج.م</strong>
+                        </div>
+
+                        @if (c.AccessState == CourseAccessState.Enrolled)
+                        {
+                            <a asp-action="Learn" asp-route-id="@c.Id" class="btn btn-success w-100">متابعة التعلم</a>
+                        }
+                        else
+                        {
+                            <a asp-action="Details" asp-route-id="@c.Id" class="btn btn-primary w-100">عرض التفاصيل</a>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
