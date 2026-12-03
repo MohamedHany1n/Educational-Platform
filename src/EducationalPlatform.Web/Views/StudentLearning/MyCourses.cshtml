@@ -1,0 +1,47 @@
+@using EducationalPlatform.Web.Models.ViewModels.Student
+@model List<MyCourseViewModel>
+@{ ViewData["Title"] = "كورساتي"; }
+
+<h3 class="fw-bold mb-4">كورساتي المشترك بها</h3>
+
+<partial name="_StatusMessages" />
+
+@if (!Model.Any())
+{
+    <div class="custom-card p-5 text-center text-muted">
+        <i class="bi bi-journal-x fs-1 d-block mb-2"></i>
+        لست مشتركاً في أي كورس بعد.
+        <div class="mt-3"><a asp-controller="StudentCourses" asp-action="Index" class="btn btn-primary">تصفح الكورسات</a></div>
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        @foreach (var c in Model)
+        {
+            <div class="col-md-6">
+                <div class="custom-card p-4 h-100 d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-start mb-3 gap-2">
+                        <div>
+                            <h5 class="fw-bold mb-1">@c.Title</h5>
+                            <div class="small text-muted">المدرس: @c.TeacherName</div>
+                        </div>
+                        <span class="badge bg-success">نشط</span>
+                    </div>
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between small fw-semibold mb-1">
+                            <span>نسبة الإنجاز</span>
+                            <span class="text-secondary-custom">@c.CompletedLessons من @c.TotalLessons درس (@c.Percent%)</span>
+                        </div>
+                        <div class="progress" style="height: 10px;" role="progressbar" aria-valuenow="@c.Percent" aria-valuemin="0" aria-valuemax="100">
+                            <div class="progress-bar progress-bar-brand" style="width:@(c.Percent)%"></div>
+                        </div>
+                    </div>
+                    <a asp-action="Learn" asp-route-id="@c.CourseId" class="btn btn-primary w-100 mt-auto">
+                        @(c.CompletedLessons == 0 ? "ابدأ الكورس" : "كمّل الكورس") <i class="bi bi-arrow-left ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        }
+    </div>
+}

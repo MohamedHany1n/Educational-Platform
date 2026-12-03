@@ -241,6 +241,17 @@ Identity adds more columns (security stamp, lockout, email confirmation, and oth
 | IsCompleted | bit | NOT NULL |
 | CompletedAt | datetime2 | NULL |
 
+### Notifications
+| Column | Type | Constraints |
+|--------|------|-------------|
+| Id | int | PK |
+| UserId | int | FK → AspNetUsers.Id (cascade delete) |
+| Message | nvarchar(500) | NOT NULL |
+| Link | nvarchar(200) | NULL (a page inside the site) |
+| IsRead | bit | NOT NULL, default 0 |
+| CreatedAt | datetime2 | NOT NULL |
+| | | INDEX (UserId, IsRead) |
+
 ### Exams
 | Column | Type | Constraints |
 |--------|------|-------------|

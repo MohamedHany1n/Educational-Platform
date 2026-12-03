@@ -12,13 +12,19 @@ public class AdminService : IAdminService
 {
     private readonly IAdminRepository _adminRepository;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly IReceiptStorage _receiptStorage;
+    private readonly INotificationService? _notifications;
 
     public AdminService(
         IAdminRepository adminRepository,
-        UserManager<ApplicationUser> userManager)
+        UserManager<ApplicationUser> userManager,
+        IReceiptStorage receiptStorage,
+        INotificationService? notifications = null)
     {
         _adminRepository = adminRepository;
         _userManager = userManager;
+        _receiptStorage = receiptStorage;
+        _notifications = notifications;
     }
 
     public async Task<AdminDashboardViewModel> GetDashboardStatsAsync()
@@ -36,6 +42,48 @@ public class AdminService : IAdminService
             TotalApprovedRevenue = await _adminRepository.GetTotalApprovedRevenueAsync(),
             RecentPendingPayments = recentPending
         };
+    }
+
+    public async Task<AdminReportsViewModel> GetReportsAsync()
+    {
+        var teachers = await _userManager.GetUsersInRoleAsync("Teacher");
+        var students = await _userManager.GetUsersInRoleAsync("Student");
+        var parents = await _userManager.GetUsersInRoleAsync("Parent");
+
+        return new AdminReportsViewModel
+        {
+            TotalTeachers = teachers.Count(u => !u.IsDeleted),
+            TotalStudents = students.Count(u => !u.IsDeleted),
+            TotalParents = parents.Count(u => !u.IsDeleted),
+            TotalApprovedRevenue = await _adminRepository.GetTotalApprovedRevenueAsync(),
+            RequestsByStatus = await _adminRepository.GetPaymentStatusCountsAsync(),
+            Courses = await _adminRepository.GetCourseReportRowsAsync()
+        };
+    }
+
+    public async Task<List<AdminCourseListItemViewModel>> GetCoursesAsync()
+        => await _adminRepository.GetAllCoursesAsync();
+
+    public async Task<(bool Success, string Message)> ToggleCourseVisibilityAsync(int courseId)
+    {
+        var course = await _adminRepository.GetCourseByIdAsync(courseId);
+        if (course == null) return (false, "الكورس غير موجود.");
+
+        course.IsHiddenByAdmin = !course.IsHiddenByAdmin;
+        await _adminRepository.SaveChangesAsync();
+        return (true, course.IsHiddenByAdmin ? "تم إخفاء الكورس عن الطلاب." : "تم إظهار الكورس مرة أخرى.");
+    }
+
+    public async Task<(bool Success, string Message)> DeleteCourseAsync(int courseId)
+    {
+        var course = await _adminRepository.GetCourseByIdAsync(courseId);
+        if (course == null) return (false, "الكورس غير موجود.");
+
+        if (await _adminRepository.CourseHasDependenciesAsync(courseId))
+            return (false, "لا يمكن حذف كورس عليه اشتراكات أو إيصالات أو امتحانات. اخفِه بدلاً من الحذف.");
+
+        await _adminRepository.DeleteCourseAsync(course);
+        return (true, "تم حذف الكورس.");
     }
 
     public async Task<List<TeacherListItemViewModel>> GetTeachersAsync()
@@ -120,11 +168,48 @@ public class AdminService : IAdminService
     public async Task<List<PaymentRequest>> GetPaymentRequestsAsync(PaymentStatus? status = null)
         => await _adminRepository.GetPaymentRequestsAsync(status);
 
+    public async Task<ReceiptFile?> GetReceiptFileAsync(int paymentRequestId)
+    {
+        var payment = await _adminRepository.GetPaymentRequestByIdAsync(paymentRequestId);
+        return payment == null ? null : _receiptStorage.Open(payment.ReceiptImagePath);
+    }
+
     public async Task<(bool Success, string Message)> ApprovePaymentAsync(int paymentRequestId, int adminId)
-        => await _adminRepository.ApprovePaymentAsync(paymentRequestId, adminId);
+    {
+        var result = await _adminRepository.ApprovePaymentAsync(paymentRequestId, adminId);
+        if (result.Success)
+            await NotifyStudentAsync(paymentRequestId,
+                course => $"تم قبول طلب اشتراكك في كورس «{course}». يمكنك الآن مشاهدة الدروس.",
+                "/StudentLearning/MyCourses");
+        return result;
+    }
 
     public async Task<(bool Success, string Message)> RejectPaymentAsync(int paymentRequestId, int adminId, string rejectionReason)
-        => await _adminRepository.RejectPaymentAsync(paymentRequestId, adminId, rejectionReason);
+    {
+        var result = await _adminRepository.RejectPaymentAsync(paymentRequestId, adminId, rejectionReason);
+        if (result.Success)
+            await NotifyStudentAsync(paymentRequestId,
+                course => $"تم رفض طلب اشتراكك في كورس «{course}». السبب: {rejectionReason}",
+                "/StudentCourses/MyPayments");
+        return result;
+    }
+
+    // The notification is a convenience: if saving it fails, the approval or rejection that already
+    // happened must stay valid, so a database error here is ignored.
+    private async Task NotifyStudentAsync(int paymentRequestId, Func<string, string> message, string link)
+    {
+        if (_notifications == null) return;
+        try
+        {
+            var request = await _adminRepository.GetPaymentRequestByIdAsync(paymentRequestId);
+            if (request == null) return;
+            await _notifications.NotifyAsync(request.StudentId, message(request.Course.Title), link);
+        }
+        catch (DbUpdateException)
+        {
+        }
+    }
+
     // ---------------- Parents ----------------
 
     public async Task<List<ParentListItemViewModel>> GetParentsAsync()

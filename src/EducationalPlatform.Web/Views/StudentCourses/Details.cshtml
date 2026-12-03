@@ -1,0 +1,104 @@
+@using EducationalPlatform.Web.Models.ViewModels.Student
+@model StudentCourseDetailsViewModel
+@{ ViewData["Title"] = Model.Title; }
+
+<a asp-action="Index" class="btn btn-outline-secondary btn-sm mb-3"><i class="bi bi-arrow-right me-1"></i> رجوع للكورسات</a>
+
+<partial name="_StatusMessages" />
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="custom-card p-4 mb-4">
+            <h2 class="fw-bold mb-2">@Model.Title</h2>
+            <p class="text-muted mb-3">المدرس: @Model.TeacherName • @Model.Lessons.Count درس فيديو</p>
+            @if (!string.IsNullOrWhiteSpace(Model.Description))
+            {
+                <p class="mb-0" style="line-height: 1.7; white-space:pre-line">@Model.Description</p>
+            }
+        </div>
+
+        <div class="custom-card p-4">
+            <h5 class="fw-bold mb-3"><i class="bi bi-list-ul me-2 text-primary-custom"></i> محتوى الكورس (@Model.Lessons.Count درس)</h5>
+            @if (!Model.Lessons.Any())
+            {
+                <p class="text-muted mb-0">لم تتم إضافة دروس بعد.</p>
+            }
+            else
+            {
+                <div class="list-group list-group-flush">
+                    @{ var n = 1; }
+                    @foreach (var l in Model.Lessons)
+                    {
+                        <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                            <span>
+                                @if (Model.State == CourseAccessState.Enrolled)
+                                {
+                                    <i class="bi bi-play-circle text-primary-custom me-2"></i>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-lock-fill text-muted me-2"></i>
+                                }
+                                @n. @l.Title
+                            </span>
+                            <span class="badge bg-light text-dark">الدرس @n</span>
+                        </div>
+                        n++;
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="custom-card p-4 sticky-top" style="top: 90px;">
+            @if (!string.IsNullOrEmpty(Model.ThumbnailPath))
+            {
+                <img src="@Model.ThumbnailPath" class="w-100 rounded-3 mb-3" alt="@Model.Title" />
+            }
+            else
+            {
+                <div class="course-img-placeholder rounded-3 mb-3">
+                    <i class="bi bi-journal-bookmark-fill fs-1"></i>
+                </div>
+            }
+
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <span class="text-muted fw-semibold">سعر الكورس:</span>
+                <span class="fs-4 fw-bold text-primary-custom">@(Model.Price <= 0 ? "مجاني" : Model.Price.ToString("N2") + " ج.م")</span>
+            </div>
+
+            @if (Model.State == CourseAccessState.Enrolled)
+            {
+                <a asp-controller="StudentLearning" asp-action="Learn" asp-route-id="@Model.Id" class="btn btn-secondary-accent w-100 py-2 fw-bold">
+                    <i class="bi bi-play-fill me-1"></i> ادخل الكورس
+                </a>
+            }
+            else if (Model.State == CourseAccessState.Pending)
+            {
+                <div class="alert alert-warning small mb-0 text-center fw-semibold">
+                    <i class="bi bi-hourglass-split me-1"></i> طلب الاشتراك قيد المراجعة من الإدارة
+                </div>
+            }
+            else
+            {
+                @if (!string.IsNullOrEmpty(Model.LastRejectionReason))
+                {
+                    <div class="alert alert-danger small mb-2"><strong>تم رفض آخر طلب:</strong> @Model.LastRejectionReason</div>
+                }
+                @if (Model.Price <= 0)
+                {
+                    <form asp-action="EnrollFree" asp-route-id="@Model.Id" method="post">
+                        <button type="submit" class="btn btn-secondary-accent w-100 py-2 fw-bold">اشترك مجاناً</button>
+                    </form>
+                }
+                else
+                {
+                    <a asp-action="Subscribe" asp-route-id="@Model.Id" class="btn btn-primary w-100 py-2 fw-bold">
+                        @(string.IsNullOrEmpty(Model.LastRejectionReason) ? "اشترك في الكورس" : "الاشتراك من جديد")
+                    </a>
+                }
+            }
+        </div>
+    </div>
+</div>

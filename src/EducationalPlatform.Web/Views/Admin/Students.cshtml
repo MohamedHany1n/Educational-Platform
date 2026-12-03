@@ -1,30 +1,17 @@
 @model EducationalPlatform.Web.Models.ViewModels.Admin.StudentListViewModel
 @{
     ViewData["Title"] = "الطلاب";
-    string S(string key) => Model.Status == key ? "btn-dark" : "btn-outline-dark";
+    string S(string key) => Model.Status == key ? "btn-primary" : "btn-outline-primary";
 }
 
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2>الطلاب <small class="text-muted fs-6">(@Model.TotalCount)</small></h2>
+    <h3 class="fw-bold mb-0">الطلاب <small class="text-muted fs-6">(@Model.TotalCount)</small></h3>
     <a asp-action="PendingUsers" class="btn btn-warning">طلبات التسجيل الجديدة</a>
 </div>
 
-@if (TempData["SuccessMessage"] != null)
-{
-    <div class="alert alert-success alert-dismissible fade show">
-        @TempData["SuccessMessage"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-}
-@if (TempData["ErrorMessage"] != null)
-{
-    <div class="alert alert-danger alert-dismissible fade show">
-        @TempData["ErrorMessage"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-}
+<partial name="_StatusMessages" />
 
-<div class="btn-group mb-3">
+<div class="btn-group btn-group-sm mb-3">
     <a asp-action="Students" asp-route-search="@Model.Search" class="btn @(S(""))">الكل</a>
     <a asp-action="Students" asp-route-search="@Model.Search" asp-route-status="active" class="btn @(S("active"))">نشط</a>
     <a asp-action="Students" asp-route-search="@Model.Search" asp-route-status="pending" class="btn @(S("pending"))">بانتظار الموافقة</a>
@@ -54,8 +41,8 @@
         else
         {
             <div class="table-responsive">
-                <table class="table table-bordered table-hover align-middle">
-                    <thead class="table-light">
+                <table class="table table-hover align-middle">
+                    <thead>
                         <tr>
                             <th>#</th>
                             <th>الاسم</th>

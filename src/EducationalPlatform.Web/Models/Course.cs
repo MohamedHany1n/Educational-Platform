@@ -12,6 +12,9 @@ public class Course
     public decimal Price { get; set; }
     public string? ThumbnailPath { get; set; }
     public bool IsPublished { get; set; }
+
+    /// <summary>Set by an admin to hide the course from the catalog. A teacher cannot publish it again until the admin shows it.</summary>
+    public bool IsHiddenByAdmin { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public ICollection<Lesson> Lessons { get; set; } = new List<Lesson>();

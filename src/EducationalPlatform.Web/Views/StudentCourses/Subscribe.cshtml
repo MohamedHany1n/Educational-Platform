@@ -1,0 +1,77 @@
+@using EducationalPlatform.Web.Models.Enums
+@using EducationalPlatform.Web.Models.ViewModels
+@using EducationalPlatform.Web.Models.ViewModels.Student
+@model SubscribeViewModel
+@{ ViewData["Title"] = "الاشتراك في " + Model.CourseTitle; }
+
+<a asp-action="Details" asp-route-id="@Model.CourseId" class="btn btn-outline-secondary btn-sm mb-3"><i class="bi bi-arrow-right me-1"></i> رجوع لتفاصيل الكورس</a>
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="custom-card p-4">
+            <h4 class="fw-bold mb-3">طلب الاشتراك في: @Model.CourseTitle</h4>
+
+            @if (Model.BlockedReason != null)
+            {
+                <div class="alert alert-warning">@Model.BlockedReason</div>
+                <a asp-action="MyPayments" class="btn btn-outline-secondary">طلبات الاشتراك</a>
+            }
+            else
+            {
+                <div class="alert alert-warning small">
+                    <i class="bi bi-wallet2 me-1"></i>
+                    <strong>تعليمات الدفع:</strong> حوّل <strong>@Model.Price.ToString("N2") ج.م</strong> (سعر الكورس كامل) بإنستاباي أو فودافون كاش،
+                    ثم ارفع صورة الإيصال وسجّل رقم العملية. يتم تفعيل الكورس بعد مراجعة الإدارة.
+                </div>
+
+                <form id="subscribeForm" asp-action="Subscribe" asp-route-id="@Model.CourseId" method="post" enctype="multipart/form-data">
+                    <input type="hidden" asp-for="CourseId" />
+                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="PaymentMethod" class="form-label fw-semibold"></label>
+                        <select asp-for="PaymentMethod" class="form-select">
+                            <option value="">-- اختار --</option>
+                            <option value="@PaymentMethod.InstaPay">@DisplayNames.ForMethod(PaymentMethod.InstaPay)</option>
+                            <option value="@PaymentMethod.VodafoneCash">@DisplayNames.ForMethod(PaymentMethod.VodafoneCash)</option>
+                        </select>
+                        <span asp-validation-for="PaymentMethod" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="SenderPhoneNumber" class="form-label fw-semibold"></label>
+                        <input asp-for="SenderPhoneNumber" class="form-control" dir="ltr" inputmode="tel" maxlength="11" placeholder="01012345678" />
+                        <span asp-validation-for="SenderPhoneNumber" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="TransactionNumber" class="form-label fw-semibold"></label>
+                        <input asp-for="TransactionNumber" class="form-control" dir="ltr" autocomplete="off" />
+                        <span asp-validation-for="TransactionNumber" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Receipt" class="form-label fw-semibold"></label>
+                        <input asp-for="Receipt" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp" />
+                        <div class="form-text">JPG أو PNG أو WEBP، بحد أقصى 5 ميجا.</div>
+                        <span asp-validation-for="Receipt" class="text-danger"></span>
+                    </div>
+
+                    <button type="submit" id="submitBtn" class="btn btn-primary w-100 py-2">إرسال طلب الاشتراك</button>
+                </form>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Stops a double click from sending the same request twice.
+        $('#subscribeForm').on('submit', function () {
+            if ($(this).valid()) {
+                $('#submitBtn').prop('disabled', true).text('جاري الإرسال...');
+            }
+        });
+    </script>
+}

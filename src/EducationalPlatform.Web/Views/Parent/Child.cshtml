@@ -1,0 +1,87 @@
+@using EducationalPlatform.Web.Models.ViewModels
+@using EducationalPlatform.Web.Models.ViewModels.Parent
+@model ChildReportViewModel
+@{ ViewData["Title"] = "تقرير: " + Model.FullName; }
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">تقرير الطالب: @Model.FullName</h3>
+        <p class="text-muted small mb-0">متابعة تقدم الكورسات ونتائج الامتحانات</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">رجوع</a>
+</div>
+
+<div class="custom-card p-4 mb-4">
+    <h5 class="fw-bold mb-3">الكورسات ونسبة التقدم</h5>
+    @if (!Model.Courses.Any())
+    {
+        <p class="text-muted text-center my-3">الطالب غير مشترك في أي كورس.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table mb-0 align-middle">
+                <thead>
+                    <tr><th>الكورس</th><th>المدرس</th><th>تاريخ الاشتراك</th><th style="min-width:220px">نسبة التقدم</th></tr>
+                </thead>
+                <tbody>
+                @foreach (var c in Model.Courses)
+                {
+                    <tr>
+                        <td class="fw-bold">@c.CourseTitle</td>
+                        <td>@c.TeacherName</td>
+                        <td>@c.EnrolledAt.ToLocalTime().ToString("yyyy-MM-dd")</td>
+                        <td>
+                            <div class="small fw-bold mb-1">@c.CompletedLessons من @c.TotalLessons درس (@c.Percent%)</div>
+                            <div class="progress" style="height: 7px;" role="progressbar" aria-valuenow="@c.Percent" aria-valuemin="0" aria-valuemax="100">
+                                <div class="progress-bar progress-bar-brand" style="width:@(c.Percent)%"></div>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<div class="custom-card p-4">
+    <h5 class="fw-bold mb-3">نتائج الامتحانات</h5>
+    @if (!Model.Exams.Any())
+    {
+        <p class="text-muted text-center my-3">لا توجد نتائج امتحانات بعد.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table mb-0 align-middle">
+                <thead>
+                    <tr><th>الامتحان</th><th>الكورس</th><th>المحاولة</th><th>الحالة</th><th>الدرجة</th><th>تاريخ التسليم</th></tr>
+                </thead>
+                <tbody>
+                @foreach (var e in Model.Exams)
+                {
+                    var status = DisplayNames.ForAttempt(e.Status);
+                    <tr>
+                        <td class="fw-bold">@e.ExamTitle</td>
+                        <td>@e.CourseTitle</td>
+                        <td>#@e.AttemptNumber</td>
+                        <td><span class="badge @status.Css">@status.Text</span></td>
+                        <td>
+                            @if (e.TotalScore.HasValue)
+                            {
+                                <span class="fw-bold text-success">@e.TotalScore.Value.ToString("0.##") / @e.MaxScore.ToString("0.##")</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">-</span>
+                            }
+                        </td>
+                        <td>@(e.SubmittedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? "-")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

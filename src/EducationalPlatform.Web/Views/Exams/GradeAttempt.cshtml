@@ -1,94 +1,68 @@
-﻿@model EducationalPlatform.Web.Models.ViewModels.Exam.GradeAttemptViewModel
-
+@model EducationalPlatform.Web.Models.ViewModels.Exam.GradeAttemptViewModel
 
 @{
-    ViewData["Title"] = "Grade Attempt";
+    ViewData["Title"] = "تصحيح محاولة";
 }
 
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2>Grade Exam Attempt</h2>
-
-        <a asp-action="PendingGrading"
-           class="btn btn-outline-secondary">
-            Back to Pending Grading
-        </a>
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-1">تصحيح محاولة الطالب</h3>
+        <p class="text-muted small mb-0">
+            الطالب: <strong dir="auto">@Model.StudentName</strong> • <span dir="auto">@Model.ExamTitle</span> (المحاولة رقم @Model.AttemptNumber)
+        </p>
     </div>
+    <a asp-action="PendingGrading" class="btn btn-outline-secondary btn-sm">رجوع لقيد المراجعة</a>
+</div>
 
-    <div class="card mb-4">
-        <div class="card-body">
-            <h4>@Model.ExamTitle</h4>
-            <p><strong>Student:</strong> @Model.StudentName</p>
-            <p class="mb-0">
-                <strong>Attempt:</strong> #@Model.AttemptNumber
-            </p>
-        </div>
-    </div>
+<form asp-action="GradeAttempt" asp-route-id="@Model.AttemptId" method="post">
 
-    <form asp-action="GradeAttempt"
-          asp-route-id="@Model.AttemptId"
-          method="post">
+    @Html.AntiForgeryToken()
 
-        @Html.AntiForgeryToken()
+    <input type="hidden" name="AttemptId" value="@Model.AttemptId" />
 
-        <input type="hidden" name="AttemptId" value="@Model.AttemptId" />
+    @for (int i = 0; i < Model.Answers.Count; i++)
+    {
+        var answer = Model.Answers[i];
 
-        @for (int i = 0; i < Model.Answers.Count; i++)
-        {
-            var answer = Model.Answers[i];
+        <div class="custom-card p-4 mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="badge bg-primary-light text-primary-custom">السؤال المقالي رقم @(i + 1)</span>
+                <span class="fw-bold text-muted">الدرجة القصوى: @answer.Marks</span>
+            </div>
 
-            <div class="card mb-4">
-                <div class="card-body">
-                    <h5>Question @(i + 1)</h5>
+            <h6 class="fw-bold mb-3" dir="auto">@answer.QuestionText</h6>
 
-                    <p>@answer.QuestionText</p>
+            <div class="p-3 bg-light rounded-3 border mb-3">
+                <div class="small text-muted mb-1">إجابة الطالب:</div>
+                <div dir="auto" style="white-space: pre-wrap;">@(answer.EssayText ?? "لم يكتب الطالب إجابة.")</div>
+            </div>
 
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">
-                            Student Answer
-                        </label>
+            <input type="hidden" name="Answers[@i].AnswerId" value="@answer.AnswerId" />
 
-                        <div class="border rounded p-3 bg-light"
-                             style="white-space: pre-wrap;">
-                            @(answer.EssayText ?? "No answer provided.")
-                        </div>
-                    </div>
-
-                    <input type="hidden"
-                           name="Answers[@i].AnswerId"
-                           value="@answer.AnswerId" />
-
-                    <div class="mb-3">
-                        <label class="form-label">
-                            Score (Maximum: @answer.Marks)
-                        </label>
-
-                        <input type="number"
-                               name="Answers[@i].Score"
-                               class="form-control"
-                               min="0"
-                               max="@answer.Marks"
-                               step="0.5"
-                               value="@answer.Score"
-                               required />
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">
-                            Teacher Feedback
-                        </label>
-
-                        <textarea name="Answers[@i].TeacherFeedback"
-                                  class="form-control"
-                                  rows="3"
-                                  maxlength="500">@answer.TeacherFeedback</textarea>
-                    </div>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">الدرجة المستحقة (بخطوة 0.5)</label>
+                    <input type="number"
+                           name="Answers[@i].Score"
+                           class="form-control"
+                           min="0"
+                           max="@answer.Marks"
+                           step="0.5"
+                           value="@answer.Score"
+                           required />
+                </div>
+                <div class="col-md-8">
+                    <label class="form-label fw-semibold">ملاحظات المدرس للطالب (اختياري)</label>
+                    <textarea name="Answers[@i].TeacherFeedback" dir="auto"
+                              class="form-control"
+                              rows="2"
+                              maxlength="500">@answer.TeacherFeedback</textarea>
                 </div>
             </div>
-        }
+        </div>
+    }
 
-        <button type="submit" class="btn btn-success">
-            Save Grading
-        </button>
-    </form>
-</div>
+    <button type="submit" class="btn btn-primary px-4">
+        <i class="bi bi-check2-circle me-1"></i> حفظ التصحيح واعتماد النتيجة
+    </button>
+</form>

@@ -88,6 +88,8 @@ public class TeacherCourseService : ITeacherCourseService
         course.Title = model.Title.Trim();
         course.Description = model.Description?.Trim();
         course.Price = model.Price;
+        if (course.IsHiddenByAdmin && model.IsPublished)
+            return (false, "هذا الكورس مخفي من الإدارة ولا يمكن نشره.");
         course.IsPublished = model.IsPublished;
 
         await _repo.SaveChangesAsync();
@@ -113,6 +115,9 @@ public class TeacherCourseService : ITeacherCourseService
     {
         var course = await _repo.GetCourseAsync(id, teacherId);
         if (course == null) return (false, "الكورس غير موجود.");
+
+        if (course.IsHiddenByAdmin && !course.IsPublished)
+            return (false, "هذا الكورس مخفي من الإدارة ولا يمكن نشره.");
 
         course.IsPublished = !course.IsPublished;
         await _repo.SaveChangesAsync();

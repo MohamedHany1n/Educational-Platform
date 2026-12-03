@@ -1,0 +1,78 @@
+@model List<EducationalPlatform.Web.Models.ViewModels.Admin.AdminCourseListItemViewModel>
+@{
+    ViewData["Title"] = "إدارة الكورسات";
+}
+
+<h3 class="fw-bold mb-4">إدارة الكورسات</h3>
+
+<partial name="_StatusMessages" />
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        @if (!Model.Any())
+        {
+            <p class="text-muted text-center my-4">لا توجد كورسات حتى الآن.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>الكورس</th>
+                            <th>المدرس</th>
+                            <th>السعر</th>
+                            <th>الدروس</th>
+                            <th>المشتركين</th>
+                            <th>الحالة</th>
+                            <th>التحكم</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in Model)
+                        {
+                            <tr>
+                                <td>@c.Id</td>
+                                <td>@c.Title</td>
+                                <td>@c.TeacherName</td>
+                                <td>@c.Price.ToString("N2") ج.م</td>
+                                <td>@c.LessonsCount</td>
+                                <td>@c.EnrollmentsCount</td>
+                                <td>
+                                    @if (c.IsHiddenByAdmin)
+                                    {
+                                        <span class="badge bg-danger">مخفي من الإدارة</span>
+                                    }
+                                    else if (c.IsPublished)
+                                    {
+                                        <span class="badge bg-success">منشور</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">مسودة</span>
+                                    }
+                                </td>
+                                <td>
+                                    <form asp-action="ToggleCourseVisibility" asp-route-id="@c.Id" method="post" class="d-inline">
+                                        @if (c.IsHiddenByAdmin)
+                                        {
+                                            <button type="submit" class="btn btn-sm btn-outline-success">إظهار</button>
+                                        }
+                                        else
+                                        {
+                                            <button type="submit" class="btn btn-sm btn-outline-warning" onclick="return confirm('هل أنت متأكد من إخفاء الكورس عن الطلاب؟')">إخفاء</button>
+                                        }
+                                    </form>
+                                    <form asp-action="DeleteCourse" asp-route-id="@c.Id" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('هل أنت متأكد من حذف الكورس؟ لا يمكن التراجع.')">حذف</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

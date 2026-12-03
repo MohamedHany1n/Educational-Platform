@@ -1,3 +1,4 @@
+@using EducationalPlatform.Web.Models.ViewModels
 @using EducationalPlatform.Web.Models.Enums
 @model EducationalPlatform.Web.Models.ViewModels.Admin.StudentDetailsViewModel
 @{
@@ -5,7 +6,7 @@
 }
 
 <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-    <h2 class="mb-0">الطالب: @Model.FullName</h2>
+    <h3 class="fw-bold mb-0">الطالب: @Model.FullName</h3>
     <div class="d-flex gap-2 flex-wrap">
         <a asp-action="Students" class="btn btn-outline-secondary">رجوع للقائمة</a>
 
@@ -44,20 +45,7 @@
     </div>
 </div>
 
-@if (TempData["SuccessMessage"] != null)
-{
-    <div class="alert alert-success alert-dismissible fade show">
-        @TempData["SuccessMessage"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-}
-@if (TempData["ErrorMessage"] != null)
-{
-    <div class="alert alert-danger alert-dismissible fade show">
-        @TempData["ErrorMessage"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-}
+<partial name="_StatusMessages" />
 
 <div class="card shadow-sm mb-4">
     <div class="card-body">
@@ -104,8 +92,8 @@
         else
         {
             <div class="table-responsive">
-                <table class="table table-bordered align-middle mb-0">
-                    <thead class="table-light">
+                <table class="table align-middle mb-0">
+                    <thead>
                         <tr>
                             <th>الاسم</th>
                             <th>رقم الهاتف</th>
@@ -140,8 +128,8 @@
         else
         {
             <div class="table-responsive">
-                <table class="table table-bordered align-middle mb-0">
-                    <thead class="table-light">
+                <table class="table align-middle mb-0">
+                    <thead>
                         <tr>
                             <th>الكورس</th>
                             <th>المدرس</th>
@@ -182,8 +170,8 @@
         else
         {
             <div class="table-responsive">
-                <table class="table table-bordered align-middle mb-0">
-                    <thead class="table-light">
+                <table class="table align-middle mb-0">
+                    <thead>
                         <tr>
                             <th>الامتحان</th>
                             <th>الكورس</th>
@@ -244,8 +232,8 @@
         else
         {
             <div class="table-responsive">
-                <table class="table table-bordered align-middle mb-0">
-                    <thead class="table-light">
+                <table class="table align-middle mb-0">
+                    <thead>
                         <tr>
                             <th>#</th>
                             <th>الكورس</th>
@@ -263,7 +251,7 @@
                                 <td>@payment.Id</td>
                                 <td>@payment.CourseTitle</td>
                                 <td class="fw-bold">@payment.Amount.ToString("N2") ج.م</td>
-                                <td><span class="badge bg-secondary">@payment.PaymentMethod</span></td>
+                                <td>@DisplayNames.ForMethod(payment.PaymentMethod)</td>
                                 <td dir="ltr" style="text-align:right">@payment.TransactionNumber</td>
                                 <td>
                                     @if (payment.Status == PaymentStatus.Pending)

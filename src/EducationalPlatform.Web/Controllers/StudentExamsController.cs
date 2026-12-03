@@ -375,6 +375,23 @@ public class StudentExamsController : Controller
             })
             .ToListAsync();
 
+        var examIds = await _context.ExamAttempts
+            .Where(a => a.StudentId == studentId)
+            .Select(a => a.ExamId)
+            .Distinct()
+            .ToListAsync();
+        var marks = await _context.Questions
+            .Where(q => examIds.Contains(q.ExamId))
+            .Select(q => new { q.ExamId, q.Marks })
+            .ToListAsync();
+        var totals = marks.GroupBy(q => q.ExamId).ToDictionary(g => g.Key, g => g.Sum(q => q.Marks));
+        var attemptExam = await _context.ExamAttempts
+            .Where(a => a.StudentId == studentId)
+            .Select(a => new { a.Id, a.ExamId })
+            .ToDictionaryAsync(a => a.Id, a => a.ExamId);
+        foreach (var attempt in attempts)
+            attempt.TotalMarks = totals.GetValueOrDefault(attemptExam.GetValueOrDefault(attempt.AttemptId), 0m);
+
         return View(attempts);
     }
 
@@ -422,6 +439,16 @@ public class StudentExamsController : Controller
 
         if (attempt == null)
             return NotFound();
+
+        var examId = await _context.ExamAttempts
+            .Where(a => a.Id == id)
+            .Select(a => a.ExamId)
+            .FirstAsync();
+        var questionMarks = await _context.Questions
+            .Where(q => q.ExamId == examId)
+            .Select(q => q.Marks)
+            .ToListAsync();
+        attempt.TotalMarks = questionMarks.Sum();
 
         return View(attempt);
     }

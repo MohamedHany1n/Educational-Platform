@@ -1,64 +1,54 @@
-﻿@model List<EducationalPlatform.Web.Models.ViewModels.Exam.PendingGradingViewModel>
+@model List<EducationalPlatform.Web.Models.ViewModels.Exam.PendingGradingViewModel>
 
 @{
-    ViewData["Title"] = "Pending Grading";
+    ViewData["Title"] = "قيد المراجعة";
 }
 
-<div class="container mt-4">
-    <h2 class="mb-4">Pending Exam Grading</h2>
-          @if (TempData["SuccessMessage"] != null)
-        {
-    <div class="alert alert-success">
-        @TempData["SuccessMessage"]
+<h3 class="fw-bold mb-1">تصحيح الأسئلة المقالية (قيد المراجعة)</h3>
+<p class="text-muted small mb-4">محاولات الطلاب التي تنتظر تصحيح الأسئلة المقالية</p>
+
+<partial name="_StatusMessages" />
+
+@if (!Model.Any())
+{
+    <div class="custom-card p-5 text-center text-muted">
+        <i class="bi bi-check2-circle fs-1 d-block mb-2 text-success"></i>
+        لا توجد محاولات تنتظر التصحيح حاليًا.
     </div>
-        }
-    @if (!Model.Any())
-    {
-        <div class="alert alert-success">
-            No exam attempts are waiting for grading.
-        </div>
-    }
-    else
-    {
+}
+else
+{
+    <div class="custom-card overflow-hidden">
         <div class="table-responsive">
-            <table class="table table-striped table-hover align-middle">
-                <thead class="table-dark">
+            <table class="table table-hover mb-0 align-middle">
+                <thead>
                     <tr>
-                        <th>Student</th>
-                        <th>Exam</th>
-                        <th>Course</th>
-                        <th>Attempt</th>
-                        <th>Submitted At</th>
-                        <th>Pending Essays</th>
-                        <th>Action</th>
+                        <th>الطالب</th>
+                        <th>الامتحان</th>
+                        <th>الكورس</th>
+                        <th>المحاولة</th>
+                        <th>وقت التسليم</th>
+                        <th>أسئلة مقالية معلقة</th>
+                        <th>الإجراء</th>
                     </tr>
                 </thead>
-
                 <tbody>
                     @foreach (var attempt in Model)
                     {
                         <tr>
-                            <td>@attempt.StudentName</td>
-                            <td>@attempt.ExamTitle</td>
-                            <td>@attempt.CourseTitle</td>
+                            <td class="fw-bold" dir="auto">@attempt.StudentName</td>
+                            <td dir="auto">@attempt.ExamTitle</td>
+                            <td dir="auto">@attempt.CourseTitle</td>
                             <td>#@attempt.AttemptNumber</td>
-                            <td>@attempt.SubmittedAt.ToLocalTime().ToString("g")</td>
+                            <td class="small text-muted"><span dir="ltr">@attempt.SubmittedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span></td>
+                            <td><span class="badge bg-warning text-dark">@attempt.PendingEssaysCount</span></td>
                             <td>
-                                <span class="badge bg-warning text-dark">
-                                    @attempt.PendingEssaysCount
-                                </span>
-                            </td>
-                            <td>
-                                <a asp-action="GradeAttempt"
-                                   asp-route-id="@attempt.AttemptId"
-                                   class="btn btn-sm btn-primary">
-                                    Grade
-                                </a>
+                                <a asp-action="GradeAttempt" asp-route-id="@attempt.AttemptId" class="btn btn-sm btn-primary">تصحيح</a>
                             </td>
                         </tr>
                     }
                 </tbody>
             </table>
         </div>
-    }
-</div>
+    </div>
+}

@@ -19,6 +19,76 @@ public class AdminRepository : IAdminRepository
     public async Task<int> GetCoursesCountAsync()
         => await _context.Courses.CountAsync();
 
+    public async Task<List<AdminCourseListItemViewModel>> GetAllCoursesAsync()
+        => await _context.Courses
+            .AsNoTracking()
+            .OrderByDescending(c => c.CreatedAt)
+            .Select(c => new AdminCourseListItemViewModel
+            {
+                Id = c.Id,
+                Title = c.Title,
+                TeacherName = c.Teacher.FullName,
+                Price = c.Price,
+                IsPublished = c.IsPublished,
+                IsHiddenByAdmin = c.IsHiddenByAdmin,
+                LessonsCount = c.Lessons.Count,
+                EnrollmentsCount = c.Enrollments.Count,
+                CreatedAt = c.CreatedAt
+            })
+            .ToListAsync();
+
+    public async Task<Course?> GetCourseByIdAsync(int courseId)
+        => await _context.Courses.FirstOrDefaultAsync(c => c.Id == courseId);
+
+    // Same rule the teacher already has: a course with enrollments, receipts or exams cannot be deleted.
+    public async Task<bool> CourseHasDependenciesAsync(int courseId)
+        => await _context.Enrollments.AnyAsync(e => e.CourseId == courseId)
+        || await _context.PaymentRequests.AnyAsync(p => p.CourseId == courseId)
+        || await _context.Exams.AnyAsync(x => x.CourseId == courseId);
+
+    public async Task DeleteCourseAsync(Course course)
+    {
+        _context.Courses.Remove(course);
+        await _context.SaveChangesAsync();
+    }
+
+    public async Task SaveChangesAsync() => await _context.SaveChangesAsync();
+
+    public async Task<Dictionary<PaymentStatus, int>> GetPaymentStatusCountsAsync()
+        => await _context.PaymentRequests
+            .GroupBy(p => p.Status)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Status, x => x.Count);
+
+    public async Task<List<CourseReportRow>> GetCourseReportRowsAsync()
+    {
+        var rows = await _context.Courses
+            .AsNoTracking()
+            .Select(c => new CourseReportRow
+            {
+                CourseId = c.Id,
+                Title = c.Title,
+                TeacherName = c.Teacher.FullName,
+                EnrollmentsCount = c.Enrollments.Count
+            })
+            .ToListAsync();
+
+        // Revenue is summed in memory so the same code also runs on the SQLite test database (it has no decimal SUM).
+        var approved = await _context.PaymentRequests
+            .AsNoTracking()
+            .Where(p => p.Status == PaymentStatus.Approved)
+            .Select(p => new { p.CourseId, p.Amount })
+            .ToListAsync();
+        var revenueByCourse = approved
+            .GroupBy(p => p.CourseId)
+            .ToDictionary(g => g.Key, g => g.Sum(p => p.Amount));
+
+        foreach (var row in rows)
+            row.Revenue = revenueByCourse.GetValueOrDefault(row.CourseId, 0m);
+
+        return rows.OrderByDescending(r => r.EnrollmentsCount).ThenBy(r => r.Title).ToList();
+    }
+
     public async Task<int> GetPendingPaymentsCountAsync()
         => await _context.PaymentRequests.CountAsync(p => p.Status == PaymentStatus.Pending);
 

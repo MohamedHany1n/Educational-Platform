@@ -13,6 +13,9 @@ public class ApplicationDbContext
     {
     }
 
+    /// <summary>Name of the filtered unique index that allows one pending payment request per student and course.</summary>
+    public const string PendingRequestIndexName = "IX_PaymentRequests_StudentId_CourseId_Pending";
+
     public DbSet<Course> Courses => Set<Course>();
     public DbSet<Lesson> Lessons => Set<Lesson>();
     public DbSet<PaymentRequest> PaymentRequests => Set<PaymentRequest>();
@@ -26,6 +29,7 @@ public class ApplicationDbContext
     public DbSet<AttemptAnswer> AttemptAnswers => Set<AttemptAnswer>();
 
     public DbSet<AttemptAnswerOption> AttemptAnswerOptions => Set<AttemptAnswerOption>();
+    public DbSet<Notification> Notifications => Set<Notification>();
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -50,6 +54,15 @@ public class ApplicationDbContext
             e.HasOne(x => x.Parent).WithMany(u => u.Children).HasForeignKey(x => x.ParentId);
             e.HasOne(x => x.Student).WithMany(u => u.Parents).HasForeignKey(x => x.StudentId);
             e.HasOne(x => x.LinkedByAdmin).WithMany().HasForeignKey(x => x.LinkedByAdminId);
+        });
+
+        // ---------- Notifications ----------
+        builder.Entity<Notification>(e =>
+        {
+            e.Property(n => n.Message).HasMaxLength(500).IsRequired();
+            e.Property(n => n.Link).HasMaxLength(200);
+            e.HasOne(n => n.User).WithMany().HasForeignKey(n => n.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(n => new { n.UserId, n.IsRead });
         });
 
         // ---------- Courses & Lessons ----------
@@ -88,6 +101,13 @@ public class ApplicationDbContext
             e.Property(p => p.SenderPhoneNumber).HasMaxLength(15);
             // The same transaction number cannot be submitted twice for the same payment method.
             e.HasIndex(p => new { p.PaymentMethod, p.TransactionNumber }).IsUnique();
+            // A student can have only ONE pending request per course. The database enforces it
+            // (a filtered unique index), so two simultaneous submissions cannot both succeed.
+            // Approved and rejected requests are not covered, so a rejected student can try again.
+            e.HasIndex(p => new { p.StudentId, p.CourseId })
+                .IsUnique()
+                .HasDatabaseName(PendingRequestIndexName)
+                .HasFilter("[Status] = 'Pending'");
             e.HasOne(p => p.Student).WithMany(u => u.PaymentRequests).HasForeignKey(p => p.StudentId);
             e.HasOne(p => p.Course).WithMany(c => c.PaymentRequests).HasForeignKey(p => p.CourseId);
             e.HasOne(p => p.ReviewedByAdmin).WithMany().HasForeignKey(p => p.ReviewedByAdminId);
@@ -97,8 +117,10 @@ public class ApplicationDbContext
         {
             e.HasOne(x => x.Student).WithMany(u => u.Enrollments).HasForeignKey(x => x.StudentId);
             e.HasOne(x => x.Course).WithMany(c => c.Enrollments).HasForeignKey(x => x.CourseId);
+            // Optional: a free-course enrollment has no payment request.
             e.HasOne(x => x.PaymentRequest).WithOne(p => p.Enrollment)
-                .HasForeignKey<Enrollment>(x => x.PaymentRequestId);
+                .HasForeignKey<Enrollment>(x => x.PaymentRequestId)
+                .IsRequired(false);
 
             // A student cannot enroll twice in the same course.
             e.HasIndex(x => new { x.StudentId, x.CourseId }).IsUnique();

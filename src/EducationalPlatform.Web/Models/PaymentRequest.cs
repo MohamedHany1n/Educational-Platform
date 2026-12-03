@@ -17,6 +17,7 @@ public class PaymentRequest
     public decimal Amount { get; set; }
 
     public PaymentMethod PaymentMethod { get; set; }
+    /// <summary>File name of the receipt in private storage (outside wwwroot). Never a web address; admins view it through Admin/Receipt.</summary>
     public string ReceiptImagePath { get; set; } = string.Empty;
 
     /// <summary>Transaction / reference number written on the receipt. Unique per payment method, so the same receipt cannot be used twice.</summary>

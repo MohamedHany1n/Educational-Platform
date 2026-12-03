@@ -1,84 +1,79 @@
-﻿@model EducationalPlatform.Web.Models.ViewModels.Exam.EditQuestionViewModel
+@model EducationalPlatform.Web.Models.ViewModels.Exam.EditQuestionViewModel
 
 @{
     ViewData["Title"] = "تعديل السؤال";
 }
 
-<div class="container mt-4" dir="rtl">
-    <h2 class="mb-4">تعديل السؤال</h2>
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="custom-card p-4">
+            <h4 class="fw-bold mb-3">تعديل السؤال</h4>
 
-    <form asp-action="EditQuestion" method="post">
-        @Html.AntiForgeryToken()
+            <form asp-action="EditQuestion" method="post">
+                @Html.AntiForgeryToken()
 
-        <input type="hidden" asp-for="Id" />
-        <input type="hidden" asp-for="ExamId" />
+                <input type="hidden" asp-for="Id" />
+                <input type="hidden" asp-for="ExamId" />
 
-        <div asp-validation-summary="All" class="text-danger mb-3"></div>
+                <div asp-validation-summary="All" class="text-danger mb-3"></div>
 
-        <div class="mb-3">
-            <label asp-for="Text" class="form-label">نص السؤال</label>
-            <textarea asp-for="Text" class="form-control" rows="3"></textarea>
-            <span asp-validation-for="Text" class="text-danger"></span>
-        </div>
+                <div class="mb-3">
+                    <label asp-for="Text" class="form-label fw-semibold">نص السؤال</label>
+                    <textarea asp-for="Text" dir="auto" class="form-control" rows="3"></textarea>
+                    <span asp-validation-for="Text" class="text-danger"></span>
+                </div>
 
-        <div class="mb-3">
-            <label asp-for="Type" class="form-label">نوع السؤال</label>
-            <select asp-for="Type"
-                    asp-items="Html.GetEnumSelectList<EducationalPlatform.Web.Models.Enums.QuestionType>()"
-                    class="form-select"
-                    id="questionType">
-            </select>
-        </div>
-
-        <div class="mb-3">
-            <label asp-for="Marks" class="form-label">درجة السؤال</label>
-            <input asp-for="Marks" type="number" step="0.5" class="form-control" />
-            <span asp-validation-for="Marks" class="text-danger"></span>
-        </div>
-
-        <div id="mcqSection">
-            <label class="form-label">الاختيارات (حدد الإجابات الصحيحة)</label>
-
-            <div id="optionsContainer">
-                @for (int i = 0; i < Model.Options.Count; i++)
-                {
-                    <div class="input-group mb-2 option-item">
-                        <div class="input-group-text">
-                            <input type="checkbox"
-                                   name="CorrectOptionIndexes"
-                                   value="@i"
-                                   class="form-check-input"
-                                   checked="@Model.CorrectOptionIndexes.Contains(i)" />
-                        </div>
-
-                        <input name="Options[@i]"
-                               value="@Model.Options[i]"
-                               class="form-control"
-                               placeholder="الاختيار @(i + 1)" />
-
-                        <button type="button"
-                                class="btn btn-outline-danger remove-option">
-                            حذف
-                        </button>
+                <div class="row g-3 mb-3">
+                    <div class="col-8">
+                        <label asp-for="Type" class="form-label fw-semibold">نوع السؤال</label>
+                        <select asp-for="Type"
+                                asp-items="Html.GetEnumSelectList<EducationalPlatform.Web.Models.Enums.QuestionType>()"
+                                class="form-select"
+                                id="questionType">
+                        </select>
                     </div>
-                }
-            </div>
+                    <div class="col-4">
+                        <label asp-for="Marks" class="form-label fw-semibold">الدرجة</label>
+                        <input asp-for="Marks" type="number" step="0.5" class="form-control" />
+                        <span asp-validation-for="Marks" class="text-danger"></span>
+                    </div>
+                </div>
 
-            <button type="button" id="addOption" class="btn btn-outline-primary mt-2">
-                إضافة اختيار
-            </button>
+                <div id="mcqSection">
+                    <label class="form-label fw-semibold">الاختيارات (حدد الإجابات الصحيحة)</label>
+
+                    <div id="optionsContainer">
+                        @for (int i = 0; i < Model.Options.Count; i++)
+                        {
+                            <div class="input-group mb-2 option-item">
+                                <div class="input-group-text">
+                                    <input type="checkbox"
+                                           name="CorrectOptionIndexes"
+                                           value="@i"
+                                           class="form-check-input"
+                                           checked="@Model.CorrectOptionIndexes.Contains(i)" />
+                                </div>
+
+                                <input name="Options[@i]" dir="auto"
+                                       value="@Model.Options[i]"
+                                       class="form-control"
+                                       placeholder="الاختيار @(i + 1)" />
+
+                                <button type="button" class="btn btn-outline-danger remove-option">حذف</button>
+                            </div>
+                        }
+                    </div>
+
+                    <button type="button" id="addOption" class="btn btn-outline-primary btn-sm mt-2">+ إضافة اختيار آخر</button>
+                </div>
+
+                <div class="mt-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary px-4">حفظ التعديلات</button>
+                    <a asp-action="ManageQuestions" asp-route-examId="@Model.ExamId" class="btn btn-light">رجوع</a>
+                </div>
+            </form>
         </div>
-
-        <div class="mt-4">
-            <button type="submit" class="btn btn-success">حفظ التعديلات</button>
-
-            <a asp-action="ManageQuestions"
-               asp-route-examId="@Model.ExamId"
-               class="btn btn-secondary">
-                رجوع
-            </a>
-        </div>
-    </form>
+    </div>
 </div>
 
 @section Scripts {
@@ -129,7 +124,7 @@
                            class="form-check-input" />
                 </div>
 
-                <input name="Options[${index}]"
+                <input name="Options[${index}]" dir="auto"
                        class="form-control"
                        placeholder="الاختيار ${index + 1}" />
 

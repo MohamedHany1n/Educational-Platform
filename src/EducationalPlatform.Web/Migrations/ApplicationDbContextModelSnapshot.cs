@@ -188,6 +188,9 @@ namespace EducationalPlatform.Web.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<bool>("IsHiddenByAdmin")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsPublished")
                         .HasColumnType("bit");
 
@@ -227,7 +230,7 @@ namespace EducationalPlatform.Web.Migrations
                     b.Property<DateTime>("EnrolledAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("PaymentRequestId")
+                    b.Property<int?>("PaymentRequestId")
                         .HasColumnType("int");
 
                     b.Property<int>("StudentId")
@@ -238,7 +241,8 @@ namespace EducationalPlatform.Web.Migrations
                     b.HasIndex("CourseId");
 
                     b.HasIndex("PaymentRequestId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[PaymentRequestId] IS NOT NULL");
 
                     b.HasIndex("StudentId", "CourseId")
                         .IsUnique();
@@ -385,6 +389,39 @@ namespace EducationalPlatform.Web.Migrations
                     b.ToTable("LessonProgress");
                 });
 
+            modelBuilder.Entity("EducationalPlatform.Web.Models.Notification", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsRead")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Link")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "IsRead");
+
+                    b.ToTable("Notifications");
+                });
+
             modelBuilder.Entity("EducationalPlatform.Web.Models.ParentStudent", b =>
                 {
                     b.Property<int>("ParentId")
@@ -468,10 +505,13 @@ namespace EducationalPlatform.Web.Migrations
 
                     b.HasIndex("ReviewedByAdminId");
 
-                    b.HasIndex("StudentId");
-
                     b.HasIndex("PaymentMethod", "TransactionNumber")
                         .IsUnique();
+
+                    b.HasIndex("StudentId", "CourseId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_PaymentRequests_StudentId_CourseId_Pending")
+                        .HasFilter("[Status] = 'Pending'");
 
                     b.ToTable("PaymentRequests");
                 });
@@ -730,8 +770,7 @@ namespace EducationalPlatform.Web.Migrations
                     b.HasOne("EducationalPlatform.Web.Models.PaymentRequest", "PaymentRequest")
                         .WithOne("Enrollment")
                         .HasForeignKey("EducationalPlatform.Web.Models.Enrollment", "PaymentRequestId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("EducationalPlatform.Web.Models.ApplicationUser", "Student")
                         .WithMany("Enrollments")
@@ -804,6 +843,17 @@ namespace EducationalPlatform.Web.Migrations
                     b.Navigation("Lesson");
 
                     b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("EducationalPlatform.Web.Models.Notification", b =>
+                {
+                    b.HasOne("EducationalPlatform.Web.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("EducationalPlatform.Web.Models.ParentStudent", b =>

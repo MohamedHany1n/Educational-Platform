@@ -1,0 +1,54 @@
+@model EducationalPlatform.Web.Models.ViewModels.LandingCourseViewModel
+@{
+    var isAuth = User.Identity != null && User.Identity.IsAuthenticated;
+    // الكورسات يقدر يشوفها ويشترك فيها الزائر أو الطالب بس
+    var canView = !isAuth || User.IsInRole("Student");
+    var isFree = Model.Price <= 0;
+    string[] icons = { "bi-journal-bookmark-fill", "bi-lightning-charge-fill", "bi-calculator-fill" };
+    var pick = Model.Id % icons.Length;
+}
+
+<div class="course-card">
+    <div class="course-media">
+        @if (!string.IsNullOrEmpty(Model.ThumbnailPath))
+        {
+            <img src="@Model.ThumbnailPath" class="course-img" alt="@Model.Title" />
+        }
+        else
+        {
+            <div class="course-img-placeholder @(Model.Id % 2 == 1 ? "alt" : "")">
+                <i class="bi @(icons[pick]) fs-1 opacity-75"></i>
+            </div>
+        }
+        <span class="course-price-badge @(isFree ? "free" : "")">
+            @(isFree ? "مجاني" : Model.Price.ToString("N2") + " ج.م")
+        </span>
+    </div>
+    <div class="course-body">
+        <div class="d-flex align-items-center gap-2 text-muted small mb-2">
+            <i class="bi bi-person-video3 text-primary-custom"></i>
+            <span>@Model.TeacherName</span>
+            <span class="mx-1">•</span>
+            <i class="bi bi-play-circle text-secondary-custom"></i>
+            <span>@Model.LessonsCount درس</span>
+        </div>
+        <h3 class="course-title">@Model.Title</h3>
+        @if (!string.IsNullOrWhiteSpace(Model.Description))
+        {
+            <p class="text-muted small mb-4 flex-grow-1 course-desc">@Model.Description</p>
+        }
+        else
+        {
+            <div class="flex-grow-1 mb-4"></div>
+        }
+        @if (canView)
+        {
+            <div class="mt-auto">
+                <a asp-controller="StudentCourses" asp-action="Details" asp-route-id="@Model.Id"
+                   class="btn @(isFree ? "btn-secondary-accent" : "btn-primary") w-100">
+                    @(isFree ? "عرض الكورس المجاني" : "عرض الكورس والاشتراك")
+                </a>
+            </div>
+        }
+    </div>
+</div>

@@ -13,6 +13,14 @@ builder.Services.AddScoped<EducationalPlatform.Web.Repositories.ITeacherCourseRe
 builder.Services.AddScoped<EducationalPlatform.Web.Services.ITeacherCourseService, EducationalPlatform.Web.Services.TeacherCourseService>();
 builder.Services.AddScoped<EducationalPlatform.Web.Repositories.ITeacherLessonRepository, EducationalPlatform.Web.Repositories.TeacherLessonRepository>();
 builder.Services.AddScoped<EducationalPlatform.Web.Services.ITeacherLessonService, EducationalPlatform.Web.Services.TeacherLessonService>();
+builder.Services.AddScoped<EducationalPlatform.Web.Services.IReceiptStorage, EducationalPlatform.Web.Services.ReceiptStorage>();
+builder.Services.AddScoped<EducationalPlatform.Web.Repositories.IStudentCourseRepository, EducationalPlatform.Web.Repositories.StudentCourseRepository>();
+builder.Services.AddScoped<EducationalPlatform.Web.Services.IStudentCourseService, EducationalPlatform.Web.Services.StudentCourseService>();
+builder.Services.AddScoped<EducationalPlatform.Web.Repositories.IStudentLearningRepository, EducationalPlatform.Web.Repositories.StudentLearningRepository>();
+builder.Services.AddScoped<EducationalPlatform.Web.Services.IStudentLearningService, EducationalPlatform.Web.Services.StudentLearningService>();
+builder.Services.AddScoped<EducationalPlatform.Web.Repositories.IParentRepository, EducationalPlatform.Web.Repositories.ParentRepository>();
+builder.Services.AddScoped<EducationalPlatform.Web.Services.IParentService, EducationalPlatform.Web.Services.ParentService>();
+builder.Services.AddScoped<EducationalPlatform.Web.Services.INotificationService, EducationalPlatform.Web.Services.NotificationService>();
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 

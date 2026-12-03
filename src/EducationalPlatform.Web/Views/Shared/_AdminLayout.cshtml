@@ -1,0 +1,58 @@
+@{
+    Layout = "_Layout";
+    ViewData["FullWidth"] = true;
+
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var act = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+
+    string Active(params string[] actions) =>
+        actions.Any(a => string.Equals(act, a, StringComparison.OrdinalIgnoreCase)) ? "active" : "";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <aside class="col-lg-3 col-xl-2 admin-sidebar p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2 d-lg-none">
+                <span class="fw-bold">قائمة الإدارة</span>
+                <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#adminMenuCollapse">القائمة</button>
+            </div>
+            <div id="adminMenuCollapse" class="collapse d-lg-block">
+                <a asp-controller="Admin" asp-action="Index" class="admin-nav-link @Active("Index")">
+                    <span><i class="bi bi-speedometer2 me-2"></i> لوحة التحكم</span>
+                </a>
+                <a asp-controller="Admin" asp-action="Payments" class="admin-nav-link @Active("Payments")">
+                    <span><i class="bi bi-receipt me-2"></i> الإيصالات</span>
+                </a>
+                <a asp-controller="Admin" asp-action="PendingUsers" class="admin-nav-link @Active("PendingUsers")">
+                    <span><i class="bi bi-person-check me-2"></i> طلبات الحسابات</span>
+                </a>
+                <a asp-controller="Admin" asp-action="Students" class="admin-nav-link @Active("Students", "StudentDetails", "EditStudent")">
+                    <span><i class="bi bi-people me-2"></i> الطلاب</span>
+                </a>
+                <a asp-controller="Admin" asp-action="Teachers" class="admin-nav-link @Active("Teachers", "CreateTeacher")">
+                    <span><i class="bi bi-person-video3 me-2"></i> المدرسين</span>
+                </a>
+                <a asp-controller="Admin" asp-action="Parents" class="admin-nav-link @Active("Parents", "CreateParent", "ParentDetails")">
+                    <span><i class="bi bi-person-hearts me-2"></i> أولياء الأمور</span>
+                </a>
+                <a asp-controller="Admin" asp-action="Courses" class="admin-nav-link @Active("Courses")">
+                    <span><i class="bi bi-book me-2"></i> الكورسات</span>
+                </a>
+                <a asp-controller="Admin" asp-action="Reports" class="admin-nav-link @Active("Reports")">
+                    <span><i class="bi bi-bar-chart-line me-2"></i> التقارير</span>
+                </a>
+            </div>
+        </aside>
+
+        <div class="col-lg-9 col-xl-10 p-3 p-md-4">
+            @RenderBody()
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+}
+@section Styles {
+    @await RenderSectionAsync("Styles", required: false)
+}

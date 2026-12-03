@@ -699,6 +699,39 @@ public class ExamsController : Controller
         attempt.TotalScore = attempt.Answers.Sum(a => a.Score ?? 0);
         attempt.Status = AttemptStatus.Graded;
 
+        // Tell the student, and the linked parents, that the grade is ready (saved together with the grade).
+        var studentName = await _context.Users
+            .Where(u => u.Id == attempt.StudentId)
+            .Select(u => u.FullName)
+            .FirstOrDefaultAsync() ?? string.Empty;
+        var examTotal = (await _context.Questions
+            .Where(q => q.ExamId == attempt.ExamId)
+            .Select(q => q.Marks)
+            .ToListAsync()).Sum();
+        var scoreText = $"{attempt.TotalScore:0.##} من {examTotal:0.##}";
+        var examTitle = attempt.Exam.Title;
+
+        _context.Notifications.Add(new Notification
+        {
+            UserId = attempt.StudentId,
+            Message = $"تم تصحيح امتحان «{examTitle}»، درجتك {scoreText}.",
+            Link = "/StudentExams/History"
+        });
+
+        var parentIds = await _context.ParentStudents
+            .Where(ps => ps.StudentId == attempt.StudentId)
+            .Select(ps => ps.ParentId)
+            .ToListAsync();
+        foreach (var parentId in parentIds)
+        {
+            _context.Notifications.Add(new Notification
+            {
+                UserId = parentId,
+                Message = $"تم تصحيح امتحان «{examTitle}» لـ {studentName}، الدرجة {scoreText}.",
+                Link = $"/Parent/Child/{attempt.StudentId}"
+            });
+        }
+
         await _context.SaveChangesAsync();
 
         TempData["SuccessMessage"] = "Exam attempt graded successfully.";

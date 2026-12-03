@@ -207,6 +207,10 @@ public class SqlServerPaymentConcurrencyTests
         {
             var (studentId, courseId, paymentId) = Seed(seedContext, "TXN-1");
             firstPaymentId = paymentId;
+            // The database now allows only ONE pending request per student and course (filtered unique
+            // index). This test covers the approval step's own defense in depth against data that already
+            // breaks that rule (created before the index existed), so the index is dropped for it.
+            seedContext.Database.ExecuteSqlRaw("DROP INDEX [" + ApplicationDbContext.PendingRequestIndexName + "] ON [PaymentRequests]");
             var secondPayment = new PaymentRequest
             {
                 StudentId = studentId,
@@ -253,6 +257,10 @@ public class SqlServerPaymentConcurrencyTests
         using var db = new ScratchDatabase(BaseConnectionString!);
         await using var context = db.CreateContext();
         var (studentId, courseId, paymentId) = Seed(context, "TXN-1");
+        // The database now allows only ONE pending request per student and course (filtered unique
+        // index). This test covers the approval step's own defense in depth against data that already
+        // breaks that rule (created before the index existed), so the index is dropped for it.
+        context.Database.ExecuteSqlRaw("DROP INDEX [" + ApplicationDbContext.PendingRequestIndexName + "] ON [PaymentRequests]");
 
         context.Enrollments.Add(new Enrollment { StudentId = studentId, CourseId = courseId, PaymentRequestId = paymentId, EnrolledAt = DateTime.UtcNow });
         await context.SaveChangesAsync();

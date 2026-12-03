@@ -1,0 +1,52 @@
+@model List<EducationalPlatform.Web.Models.Notification>
+@{
+    ViewData["Title"] = "الإشعارات";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3 class="fw-bold mb-0">الإشعارات</h3>
+    @if (Model.Any(n => !n.IsRead))
+    {
+        <form asp-action="MarkAllRead" method="post">
+            <button type="submit" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-check2-all me-1"></i> تحديد الكل كمقروء
+            </button>
+        </form>
+    }
+</div>
+
+@if (!Model.Any())
+{
+    <div class="custom-card p-5 text-center text-muted">
+        <i class="bi bi-bell-slash fs-1 d-block mb-2"></i>
+        لا توجد إشعارات حتى الآن.
+    </div>
+}
+else
+{
+    <div class="custom-card overflow-hidden">
+        <div class="list-group list-group-flush">
+            @foreach (var n in Model)
+            {
+                <form asp-action="Open" asp-route-id="@n.Id" method="post" class="list-group-item p-0 @(n.IsRead ? "" : "bg-primary-light")">
+                    <button type="submit" class="btn w-100 text-start p-3 border-0 rounded-0">
+                        <div class="d-flex justify-content-between align-items-center gap-3">
+                            <div class="d-flex align-items-center gap-3">
+                                @if (n.IsRead)
+                                {
+                                    <i class="bi bi-check-circle text-muted fs-5"></i>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-primary rounded-pill">جديد</span>
+                                }
+                                <div dir="auto" class="@(n.IsRead ? "text-muted fw-semibold" : "fw-bold text-dark")">@n.Message</div>
+                            </div>
+                            <span class="small text-muted text-nowrap" dir="ltr">@n.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span>
+                        </div>
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+}

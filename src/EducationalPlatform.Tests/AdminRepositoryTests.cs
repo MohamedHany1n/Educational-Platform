@@ -69,6 +69,9 @@ public class AdminRepositoryTests : IDisposable
         return course;
     }
 
+    private void DropPendingRequestIndex()
+        => _context.Database.ExecuteSqlRaw("DROP INDEX " + ApplicationDbContext.PendingRequestIndexName);
+
     private PaymentRequest SeedPayment(ApplicationUser student, Course course, string transactionNumber)
     {
         var payment = new PaymentRequest
@@ -123,6 +126,10 @@ public class AdminRepositoryTests : IDisposable
         var teacher = SeedUser("teacher@test.com", "01000000001");
         var student = SeedUser("student@test.com", "01000000002");
         var course = SeedCourse(teacher);
+        // The database now allows only ONE pending request per student and course (filtered unique
+        // index). This test covers the approval step's own defense in depth against data that already
+        // breaks that rule (created before the index existed), so the index is dropped for it.
+        DropPendingRequestIndex();
         var first = SeedPayment(student, course, "TXN-1");
         var second = SeedPayment(student, course, "TXN-2");
 

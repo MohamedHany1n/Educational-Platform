@@ -69,6 +69,19 @@ public class AccountController : Controller
         if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
             return Redirect(returnUrl);
 
+        // No return address: send the user straight to the main page of his role.
+        if (await _userManager.IsInRoleAsync(user, "Admin"))
+            return RedirectToAction("Index", "Admin");
+
+        if (await _userManager.IsInRoleAsync(user, "Teacher"))
+            return RedirectToAction("Index", "TeacherCourses");
+
+        if (await _userManager.IsInRoleAsync(user, "Parent"))
+            return RedirectToAction("Index", "Parent");
+
+        if (await _userManager.IsInRoleAsync(user, "Student"))
+            return RedirectToAction("Index", "StudentCourses");
+
         return RedirectToAction("Index", "Home");
     }
 

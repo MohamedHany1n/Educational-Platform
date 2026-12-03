@@ -10,4 +10,7 @@ public class StudentAttemptHistoryViewModel
     public DateTime? SubmittedAt { get; set; }
     public string Status { get; set; } = string.Empty;
     public decimal? TotalScore { get; set; }
+
+    /// <summary>Sum of the marks of every question in the exam (the "out of" number).</summary>
+    public decimal TotalMarks { get; set; }
 }

@@ -8,6 +8,7 @@ public class AttemptDetailsViewModel
     public int AttemptNumber { get; set; }
     public string Status { get; set; } = string.Empty;
     public decimal? TotalScore { get; set; }
+    public decimal TotalMarks { get; set; }
     public DateTime StartedAt { get; set; }
     public DateTime? SubmittedAt { get; set; }
 

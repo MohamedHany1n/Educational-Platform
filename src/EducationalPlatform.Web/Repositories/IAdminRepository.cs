@@ -7,6 +7,13 @@ namespace EducationalPlatform.Web.Repositories;
 public interface IAdminRepository
 {
     Task<int> GetCoursesCountAsync();
+    Task<List<AdminCourseListItemViewModel>> GetAllCoursesAsync();
+    Task<Course?> GetCourseByIdAsync(int courseId);
+    Task<bool> CourseHasDependenciesAsync(int courseId);
+    Task DeleteCourseAsync(Course course);
+    Task SaveChangesAsync();
+    Task<Dictionary<PaymentStatus, int>> GetPaymentStatusCountsAsync();
+    Task<List<CourseReportRow>> GetCourseReportRowsAsync();
     Task<int> GetPendingPaymentsCountAsync();
     Task<decimal> GetTotalApprovedRevenueAsync();
     Task<Dictionary<int, int>> GetTeacherCoursesCountMapAsync();

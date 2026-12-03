@@ -72,6 +72,17 @@ public class PaymentConcurrencyTests : IDisposable
         return (student.Id, course.Id, payment.Id);
     }
 
+    private void DropPendingRequestIndex()
+    {
+        using var connection = new SqliteConnection($"Data Source={_databasePath}");
+        connection.Open();
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        using var context = new ApplicationDbContext(options);
+        context.Database.ExecuteSqlRaw("DROP INDEX " + ApplicationDbContext.PendingRequestIndexName);
+    }
+
     private int AddPayment(int studentId, int courseId, string transactionNumber)
     {
         using var connection = new SqliteConnection($"Data Source={_databasePath}");
@@ -174,6 +185,10 @@ public class PaymentConcurrencyTests : IDisposable
     public async Task ConcurrentApprove_TwoRequestsSameCourse_ExactlyOneEnrollmentAndOneApproval()
     {
         var (studentId, courseId, firstPaymentId) = Seed();
+        // The database now allows only ONE pending request per student and course (filtered unique
+        // index). This test covers the approval step's own defense in depth against data that already
+        // breaks that rule (created before the index existed), so the index is dropped for it.
+        DropPendingRequestIndex();
         var secondPaymentId = AddPayment(studentId, courseId, "TXN-2");
         var repo1 = CreateRepository();
         var repo2 = CreateRepository();

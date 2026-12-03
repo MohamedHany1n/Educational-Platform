@@ -60,3 +60,8 @@
 | FR-26 | A parent shall view progress (lesson completion) and grades of linked children only. |
 | FR-27 | The admin shall view reports: users count, enrollments per course, requests by status, revenue from approved requests. |
 
+### Notifications
+| ID | Requirement |
+|----|-------------|
+| FR-34 | The system shall show in-app notifications to a user (with an unread counter) when their payment request is approved or rejected, and when their exam is graded (students and their linked parents). A user can open and mark only their own notifications as read. |
+

@@ -7,10 +7,17 @@ namespace EducationalPlatform.Web.Services;
 public interface IAdminService
 {
     Task<AdminDashboardViewModel> GetDashboardStatsAsync();
+    Task<AdminReportsViewModel> GetReportsAsync();
+    Task<List<AdminCourseListItemViewModel>> GetCoursesAsync();
+    Task<(bool Success, string Message)> ToggleCourseVisibilityAsync(int courseId);
+    Task<(bool Success, string Message)> DeleteCourseAsync(int courseId);
     Task<List<TeacherListItemViewModel>> GetTeachersAsync();
     Task<(bool Success, IEnumerable<string> Errors)> CreateTeacherAsync(CreateTeacherViewModel model);
     Task<(bool Success, string Message)> ToggleTeacherStatusAsync(int teacherId);
     Task<List<PaymentRequest>> GetPaymentRequestsAsync(PaymentStatus? status = null);
+
+    /// <summary>The stored receipt image of a payment request, or null if there is none.</summary>
+    Task<ReceiptFile?> GetReceiptFileAsync(int paymentRequestId);
     Task<(bool Success, string Message)> ApprovePaymentAsync(int paymentRequestId, int adminId);
     Task<(bool Success, string Message)> RejectPaymentAsync(int paymentRequestId, int adminId, string rejectionReason);
     Task<List<ParentListItemViewModel>> GetParentsAsync();

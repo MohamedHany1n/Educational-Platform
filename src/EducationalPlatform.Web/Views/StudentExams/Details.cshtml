@@ -1,87 +1,55 @@
-﻿@model EducationalPlatform.Web.Models.ViewModels.Exam.ExamDetailsViewModel
+@model EducationalPlatform.Web.Models.ViewModels.Exam.ExamDetailsViewModel
 
 @{
     ViewData["Title"] = "تفاصيل الامتحان";
 }
 
-<div class="container mt-5" dir="rtl">
-    @if (TempData["ErrorMessage"] != null)
-    {
-        <div class="alert alert-danger">
-            @TempData["ErrorMessage"]
-        </div>
-    }
-    <div class="card shadow-sm mx-auto" style="max-width: 700px;">
-        <div class="card-body p-4">
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+}
 
-            <h2 class="text-center mb-4">@Model.Title</h2>
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="custom-card p-4 p-md-5 text-center">
+            <span class="badge bg-primary-light text-primary-custom mb-2" dir="auto">@Model.CourseTitle</span>
+            <h3 class="fw-bold mb-4" dir="auto">@Model.Title</h3>
 
-            <p>
-                <strong>الكورس:</strong>
-                @Model.CourseTitle
-            </p>
-
-            <hr />
-
-            <div class="row text-center g-3">
-                <div class="col-md-6">
-                    <div class="p-3 bg-light rounded">
-                        <h5>مدة الامتحان</h5>
-                        <p class="mb-0">@Model.DurationMinutes دقيقة</p>
-                    </div>
+            <div class="row g-3 bg-light rounded-3 p-3 mb-4">
+                <div class="col-6 col-sm-3">
+                    <div class="small text-muted">المدة</div>
+                    <div class="fw-bold fs-5">@Model.DurationMinutes دقيقة</div>
                 </div>
-
-                <div class="col-md-6">
-                    <div class="p-3 bg-light rounded">
-                        <h5>عدد الأسئلة</h5>
-                        <p class="mb-0">@Model.QuestionsCount</p>
-                    </div>
+                <div class="col-6 col-sm-3">
+                    <div class="small text-muted">عدد الأسئلة</div>
+                    <div class="fw-bold fs-5">@Model.QuestionsCount</div>
                 </div>
-
-                <div class="col-md-6">
-                    <div class="p-3 bg-light rounded">
-                        <h5>الدرجة النهائية</h5>
-                        <p class="mb-0">@Model.TotalMarks</p>
-                    </div>
+                <div class="col-6 col-sm-3">
+                    <div class="small text-muted">الدرجة النهائية</div>
+                    <div class="fw-bold fs-5 text-primary-custom">@Model.TotalMarks</div>
                 </div>
-
-                <div class="col-md-6">
-                    <div class="p-3 bg-light rounded">
-                        <h5>المحاولات</h5>
-                        <p class="mb-0">
-                            @Model.AttemptsUsed / @Model.MaxAttempts
-                        </p>
-                    </div>
+                <div class="col-6 col-sm-3">
+                    <div class="small text-muted">المحاولات</div>
+                    <div class="fw-bold fs-5">@Model.AttemptsUsed / @Model.MaxAttempts</div>
                 </div>
             </div>
 
-            <hr />
-
-            <div class="text-center mt-4">
+            <div class="d-flex justify-content-center flex-wrap gap-2">
+                <a asp-action="Available" class="btn btn-outline-secondary px-4">رجوع</a>
                 @if (Model.RemainingAttempts > 0)
                 {
-                        <form asp-action="Start" asp-route-id="@Model.Id" method="post">
-                            @Html.AntiForgeryToken()
-                            <button type="submit" class="btn btn-success btn-lg">
-                                ابدأ الامتحان
-                            </button>
-                        </form>
+                    <form asp-action="Start" asp-route-id="@Model.Id" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-primary px-5 fw-bold">
+                            <i class="bi bi-play-fill me-1"></i> ابدأ الامتحان الآن
+                        </button>
+                    </form>
                 }
                 else
                 {
-                    <button class="btn btn-secondary btn-lg" disabled>
-                        استنفدت جميع المحاولات
-                    </button>
+                    <button class="btn btn-secondary px-4" disabled>استنفدت جميع المحاولات</button>
                 }
-
-                <div class="mt-3">
-                    <a asp-action="Available"
-                       class="btn btn-outline-secondary">
-                        العودة للامتحانات
-                    </a>
-                </div>
             </div>
-
         </div>
     </div>
 </div>
