@@ -65,6 +65,30 @@ Set your connection string and the first admin account with User Secrets, never 
     dotnet user-secrets set "SeedAdmin:Email" "<admin email>"
     dotnet user-secrets set "SeedAdmin:Password" "<admin password>"
 
+## System Requirements
+
+Software
+- Windows, Linux or macOS that can run .NET 10
+- .NET 10 SDK (to build from source) or .NET 10 ASP.NET Core Runtime (to run the release)
+- SQL Server (the Express edition is enough)
+- A modern web browser (the icons load from a CDN, so internet access is needed)
+
+Hardware
+- No special hardware. Any computer that can run the software above.
+
+## Download and Run the Packaged Version
+
+Release: https://github.com/MohamedHany1n/Educational-Platform/releases/tag/v1.0.0
+(EducationalPlatform-v1.0.zip is the website, database.sql creates the tables.)
+
+1. Create an empty SQL Server database and run database.sql on it.
+2. Unzip the website and set these environment variables:
+   ConnectionStrings__DefaultConnection, SeedAdmin__Email, SeedAdmin__Password
+3. Run: dotnet EducationalPlatform.Web.dll
+4. Open the address printed in the console and log in with the admin account.
+
+More details: docs/6-final/02-technical-documentation.md
+
 ## Documentation
 
 - [Planning](docs/1-planning)
