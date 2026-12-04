@@ -21,15 +21,17 @@ are covered by the cases below.
 
 ## 3. Automated tests
 
-126 test methods in 11 files. A method marked as a theory runs once for each data row, so the number printed by
-`dotnet test` is higher than 126; the final number comes from the run in section 7. One more test, on a real SQL
-Server, is skipped unless the environment variable `EDU_PLATFORM_TEST_SQLSERVER` holds a connection string.
+The suite has 130 test methods in 12 files. A method marked as a theory runs once for each data row, so a full
+run reports 187 tests (see section 7). Four of them test a real SQL Server database and are skipped unless the
+environment variable `EDU_PLATFORM_TEST_SQLSERVER` holds a connection string; the other 183 run on in-memory SQLite.
+The "Tests" column below counts test methods.
 
 | File | Tests | What it checks |
 |------|-------|----------------|
 | `AdminRepositoryTests` | 8 | Payment approval creates the enrollment; a request cannot be approved twice; one approved payment per enrollment; too long a rejection reason; duplicate phone numbers refused, empty phones allowed |
 | `AdminCoursesAndReportsTests` | 8 | Admin course list; hide and show a course (hidden course leaves the student catalog); delete only a course with no enrollments; payment status counts; report revenue counts approved payments only |
 | `PaymentConcurrencyTests` | 3 | Two admins acting on the same request at the same time: exactly one wins |
+| `SqlServerPaymentConcurrencyTests` | 4 | The same concurrency rules on a real SQL Server (skipped without the connection string) |
 | `StudentCourseRepositoryTests` | 17 | Catalog shows published courses only; one pending request per student and course; retry after a rejection; duplicate transaction number; free enrollment; database-level rules; simultaneous requests |
 | `StudentCourseServiceTests` | 19 | Subscribe rules: price taken from the database, transaction number cleaned, sender phone, free course refused, already enrolled, pending request, receipt storage failures |
 | `StudentLearningRepositoryTests` | 16 | My courses and progress percent; lesson access only for enrolled students; first unfinished lesson; marking lessons done and undone without touching other students |
@@ -73,10 +75,13 @@ Bugs found are written in `bug-reports.md` with steps, severity, fix and verific
 
 ## 7. Results
 
-To be filled at delivery:
+Run on 4 December 2026 with `dotnet test` (.NET 10.0.15, xUnit 2.9.3):
 
-| Item | Result | Date |
-|------|--------|------|
-| `dotnet test` (tests run / passed / failed / skipped) | | |
-| Manual cases: Pass / Fail / Blocked | | |
-| Open bugs | | |
+| Item | Result |
+|------|--------|
+| Automated tests (total) | 187 |
+| Passed | 183 |
+| Failed | 0 |
+| Skipped | 4 (the SQL Server provider tests, no connection string set) |
+| Manual cases: Pass / Fail / Blocked | To be filled by the team |
+| Open bugs | To be filled by the team |
