@@ -426,3 +426,8 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+src/EducationalPlatform.Web/wwwroot/uploads/
+
+# Private payment receipts (never commit or publish; back this folder up on the server)
+src/EducationalPlatform.Web/PrivateStorage/

@@ -1,94 +1,89 @@
-﻿@model EducationalPlatform.Web.Models.ViewModels.Admin.AdminDashboardViewModel
+@using EducationalPlatform.Web.Models.ViewModels
+@model EducationalPlatform.Web.Models.ViewModels.Admin.AdminDashboardViewModel
 @{
     ViewData["Title"] = "لوحة تحكم الإدارة";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2>لوحة تحكم الإدارة</h2>
-    <div>
-        <a asp-action="CreateTeacher" class="btn btn-primary me-2">+ إضافة مدرس جديد</a>
-        <a asp-action="Payments" asp-route-status="Pending" class="btn btn-warning">
-            مراجعة الإيصالات المعلقة (@Model.PendingPaymentsCount)
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <h3 class="fw-bold mb-0">لوحة تحكم الإدارة</h3>
+    <div class="d-flex gap-2">
+        <a asp-action="CreateTeacher" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-person-plus me-1"></i> إضافة مدرس
+        </a>
+        <a asp-action="Payments" asp-route-status="Pending" class="btn btn-primary btn-sm">
+            مراجعة الإيصالات المعلقة <span class="badge bg-warning text-dark ms-1">@Model.PendingPaymentsCount</span>
         </a>
     </div>
 </div>
 
+<partial name="_StatusMessages" />
+
 <div class="row g-3 mb-4">
-    <div class="col-md-3">
-        <div class="card text-white bg-primary shadow-sm h-100">
-            <div class="card-body">
-                <h6 class="card-title">المدرسين</h6>
-                <h2 class="mb-0">@Model.TotalTeachers</h2>
-            </div>
+    <div class="col-6 col-xl-3">
+        <div class="custom-card p-3 h-100">
+            <div class="text-muted small mb-1">المدرسين</div>
+            <div class="fs-3 fw-bold text-primary-custom">@Model.TotalTeachers</div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card text-white bg-success shadow-sm h-100">
-            <div class="card-body">
-                <h6 class="card-title">الطلاب المسجلين</h6>
-                <h2 class="mb-0">@Model.TotalStudents</h2>
-            </div>
+    <div class="col-6 col-xl-3">
+        <div class="custom-card p-3 h-100">
+            <div class="text-muted small mb-1">الطلاب المسجلين</div>
+            <div class="fs-3 fw-bold">@Model.TotalStudents</div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card text-white bg-info shadow-sm h-100">
-            <div class="card-body">
-                <h6 class="card-title">إجمالي الكورسات</h6>
-                <h2 class="mb-0">@Model.TotalCourses</h2>
-            </div>
+    <div class="col-6 col-xl-3">
+        <div class="custom-card p-3 h-100">
+            <div class="text-muted small mb-1">إجمالي الكورسات</div>
+            <div class="fs-3 fw-bold text-secondary-custom">@Model.TotalCourses</div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card text-white bg-dark shadow-sm h-100">
-            <div class="card-body">
-                <h6 class="card-title">الإيرادات المعتمدة</h6>
-                <h2 class="mb-0">@Model.TotalApprovedRevenue.ToString("N2") ج.م</h2>
-            </div>
+    <div class="col-6 col-xl-3">
+        <div class="custom-card p-3 h-100">
+            <div class="text-muted small mb-1">الإيرادات المعتمدة</div>
+            <div class="fs-3 fw-bold text-success">@Model.TotalApprovedRevenue.ToString("N2") ج.م</div>
         </div>
     </div>
 </div>
 
-<div class="card shadow-sm">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <h5 class="mb-0">أحدث إيصالات الدفع قيد المراجعة</h5>
-        <a asp-action="Payments" class="btn btn-sm btn-outline-secondary">عرض الكل</a>
+<div class="custom-card p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">أحدث إيصالات الدفع قيد المراجعة</h5>
+        <a asp-action="Payments" class="btn btn-sm btn-link text-decoration-none">عرض الكل</a>
     </div>
-    <div class="card-body">
-        @if (!Model.RecentPendingPayments.Any())
-        {
-            <p class="text-muted text-center my-3">لا توجد إيصالات دفع معلقة حالياً.</p>
-        }
-        else
-        {
-            <div class="table-responsive">
-                <table class="table table-hover align-middle">
-                    <thead>
+    @if (!Model.RecentPendingPayments.Any())
+    {
+        <p class="text-muted text-center my-3">لا توجد إيصالات دفع معلقة حالياً.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>الطالب</th>
+                        <th>الكورس</th>
+                        <th>المبلغ</th>
+                        <th>طريقة الدفع</th>
+                        <th>تاريخ الطلب</th>
+                        <th>الإجراء</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.RecentPendingPayments)
+                    {
                         <tr>
-                            <th>الطالب</th>
-                            <th>الكورس</th>
-                            <th>المبلغ</th>
-                            <th>طريقة الدفع</th>
-                            <th>تاريخ الطلب</th>
-                            <th>إجراء</th>
+                            <td class="fw-bold">@item.Student.FullName</td>
+                            <td>@item.Course.Title</td>
+                            <td>@item.Amount.ToString("N2") ج.م</td>
+                            <td>@DisplayNames.ForMethod(item.PaymentMethod)</td>
+                            <td class="small text-muted">@item.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>
+                                <a asp-action="Payments" asp-route-status="Pending" class="btn btn-sm btn-outline-primary">مراجعة</a>
+                            </td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var item in Model.RecentPendingPayments)
-                        {
-                            <tr>
-                                <td>@item.Student.FullName</td>
-                                <td>@item.Course.Title</td>
-                                <td>@item.Amount.ToString("N2") ج.م</td>
-                                <td><span class="badge bg-secondary">@item.PaymentMethod</span></td>
-                                <td>@item.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
-                                <td>
-                                    <a asp-action="Payments" asp-route-status="Pending" class="btn btn-sm btn-outline-primary">مراجعة</a>
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        }
-    </div>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
 </div>

@@ -1,0 +1,49 @@
+@using EducationalPlatform.Web.Models.ViewModels.Parent
+@model List<ChildSummaryViewModel>
+@{ ViewData["Title"] = "متابعة الأبناء"; }
+
+<h3 class="fw-bold mb-4">متابعة الأبناء</h3>
+
+<partial name="_StatusMessages" />
+
+@if (!Model.Any())
+{
+    <div class="custom-card p-5 text-center text-muted">
+        <i class="bi bi-people fs-1 d-block mb-2"></i>
+        لم يتم ربط أي طالب بحسابك بعد. تواصل مع الإدارة.
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        @foreach (var c in Model)
+        {
+            <div class="col-md-6 col-lg-4">
+                <div class="custom-card p-4 h-100 d-flex flex-column">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="bg-primary-light text-primary-custom rounded-circle p-3">
+                            <i class="bi bi-person-badge fs-3"></i>
+                        </div>
+                        <div>
+                            <h5 class="fw-bold mb-0">@c.FullName</h5>
+                            <span class="badge bg-success">حساب مرتبط</span>
+                        </div>
+                    </div>
+                    <div class="row text-center bg-light rounded-3 p-3 mb-3 g-2">
+                        <div class="col-6 border-end">
+                            <div class="fs-4 fw-bold text-primary-custom">@c.EnrolledCourses</div>
+                            <div class="small text-muted">كورسات مشترك بها</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="fs-4 fw-bold text-secondary-custom">@c.CompletedLessons</div>
+                            <div class="small text-muted">درس مكتمل</div>
+                        </div>
+                    </div>
+                    <a asp-action="Child" asp-route-id="@c.Id" class="btn btn-primary w-100 mt-auto">
+                        عرض التقرير التفصيلي <i class="bi bi-arrow-left ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        }
+    </div>
+}

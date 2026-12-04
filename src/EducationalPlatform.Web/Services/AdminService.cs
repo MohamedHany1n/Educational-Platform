@@ -1,8 +1,10 @@
-using EducationalPlatform.Web.Models;
+﻿using EducationalPlatform.Web.Models;
 using EducationalPlatform.Web.Models.Enums;
 using EducationalPlatform.Web.Models.ViewModels.Admin;
 using EducationalPlatform.Web.Repositories;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 
 namespace EducationalPlatform.Web.Services;
 
@@ -10,30 +12,78 @@ public class AdminService : IAdminService
 {
     private readonly IAdminRepository _adminRepository;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly IReceiptStorage _receiptStorage;
+    private readonly INotificationService? _notifications;
 
     public AdminService(
         IAdminRepository adminRepository,
-        UserManager<ApplicationUser> userManager)
+        UserManager<ApplicationUser> userManager,
+        IReceiptStorage receiptStorage,
+        INotificationService? notifications = null)
     {
         _adminRepository = adminRepository;
         _userManager = userManager;
+        _receiptStorage = receiptStorage;
+        _notifications = notifications;
     }
 
     public async Task<AdminDashboardViewModel> GetDashboardStatsAsync()
     {
         var teachers = await _userManager.GetUsersInRoleAsync("Teacher");
         var students = await _userManager.GetUsersInRoleAsync("Student");
-        var pendingPayments = await _adminRepository.GetPaymentRequestsAsync(PaymentStatus.Pending);
+        var recentPending = await _adminRepository.GetRecentPaymentRequestsAsync(PaymentStatus.Pending, 5);
 
         return new AdminDashboardViewModel
         {
-            TotalTeachers = teachers.Count,
+            TotalTeachers = teachers.Count(t => t.IsActive && !t.IsDeleted),
             TotalStudents = students.Count(s => s.IsActive && !s.IsDeleted),
             TotalCourses = await _adminRepository.GetCoursesCountAsync(),
-            PendingPaymentsCount = pendingPayments.Count,
+            PendingPaymentsCount = await _adminRepository.GetPendingPaymentsCountAsync(),
             TotalApprovedRevenue = await _adminRepository.GetTotalApprovedRevenueAsync(),
-            RecentPendingPayments = pendingPayments.Take(5).ToList()
+            RecentPendingPayments = recentPending
         };
+    }
+
+    public async Task<AdminReportsViewModel> GetReportsAsync()
+    {
+        var teachers = await _userManager.GetUsersInRoleAsync("Teacher");
+        var students = await _userManager.GetUsersInRoleAsync("Student");
+        var parents = await _userManager.GetUsersInRoleAsync("Parent");
+
+        return new AdminReportsViewModel
+        {
+            TotalTeachers = teachers.Count(u => !u.IsDeleted),
+            TotalStudents = students.Count(u => !u.IsDeleted),
+            TotalParents = parents.Count(u => !u.IsDeleted),
+            TotalApprovedRevenue = await _adminRepository.GetTotalApprovedRevenueAsync(),
+            RequestsByStatus = await _adminRepository.GetPaymentStatusCountsAsync(),
+            Courses = await _adminRepository.GetCourseReportRowsAsync()
+        };
+    }
+
+    public async Task<List<AdminCourseListItemViewModel>> GetCoursesAsync()
+        => await _adminRepository.GetAllCoursesAsync();
+
+    public async Task<(bool Success, string Message)> ToggleCourseVisibilityAsync(int courseId)
+    {
+        var course = await _adminRepository.GetCourseByIdAsync(courseId);
+        if (course == null) return (false, "الكورس غير موجود.");
+
+        course.IsHiddenByAdmin = !course.IsHiddenByAdmin;
+        await _adminRepository.SaveChangesAsync();
+        return (true, course.IsHiddenByAdmin ? "تم إخفاء الكورس عن الطلاب." : "تم إظهار الكورس مرة أخرى.");
+    }
+
+    public async Task<(bool Success, string Message)> DeleteCourseAsync(int courseId)
+    {
+        var course = await _adminRepository.GetCourseByIdAsync(courseId);
+        if (course == null) return (false, "الكورس غير موجود.");
+
+        if (await _adminRepository.CourseHasDependenciesAsync(courseId))
+            return (false, "لا يمكن حذف كورس عليه اشتراكات أو إيصالات أو امتحانات. اخفِه بدلاً من الحذف.");
+
+        await _adminRepository.DeleteCourseAsync(course);
+        return (true, "تم حذف الكورس.");
     }
 
     public async Task<List<TeacherListItemViewModel>> GetTeachersAsync()
@@ -64,18 +114,33 @@ public class AdminService : IAdminService
             return (false, new[] { "هذا البريد الإلكتروني مستخدم بالفعل." });
         }
 
+        var phone = string.IsNullOrWhiteSpace(model.PhoneNumber) ? null : model.PhoneNumber.Trim();
+        if (phone != null && await _userManager.Users.AnyAsync(u => u.PhoneNumber == phone))
+        {
+            return (false, new[] { "رقم الهاتف مسجل بالفعل لحساب آخر." });
+        }
+
         var teacher = new ApplicationUser
         {
             UserName = model.Email,
             Email = model.Email,
             FullName = model.FullName,
-            PhoneNumber = model.PhoneNumber,
+            PhoneNumber = phone,
             EmailConfirmed = true,
             IsActive = true,
             CreatedAt = DateTime.UtcNow
         };
 
-        var result = await _userManager.CreateAsync(teacher, model.Password);
+        IdentityResult result;
+        try
+        {
+            result = await _userManager.CreateAsync(teacher, model.Password);
+        }
+        catch (DbUpdateException ex) when (IsUniqueViolation(ex))
+        {
+            return (false, new[] { "رقم الهاتف مسجل بالفعل لحساب آخر." });
+        }
+
         if (!result.Succeeded)
         {
             return (false, result.Errors.Select(e => e.Description));
@@ -103,11 +168,48 @@ public class AdminService : IAdminService
     public async Task<List<PaymentRequest>> GetPaymentRequestsAsync(PaymentStatus? status = null)
         => await _adminRepository.GetPaymentRequestsAsync(status);
 
+    public async Task<ReceiptFile?> GetReceiptFileAsync(int paymentRequestId)
+    {
+        var payment = await _adminRepository.GetPaymentRequestByIdAsync(paymentRequestId);
+        return payment == null ? null : _receiptStorage.Open(payment.ReceiptImagePath);
+    }
+
     public async Task<(bool Success, string Message)> ApprovePaymentAsync(int paymentRequestId, int adminId)
-        => await _adminRepository.ApprovePaymentAsync(paymentRequestId, adminId);
+    {
+        var result = await _adminRepository.ApprovePaymentAsync(paymentRequestId, adminId);
+        if (result.Success)
+            await NotifyStudentAsync(paymentRequestId,
+                course => $"تم قبول طلب اشتراكك في كورس «{course}». يمكنك الآن مشاهدة الدروس.",
+                "/StudentLearning/MyCourses");
+        return result;
+    }
 
     public async Task<(bool Success, string Message)> RejectPaymentAsync(int paymentRequestId, int adminId, string rejectionReason)
-        => await _adminRepository.RejectPaymentAsync(paymentRequestId, adminId, rejectionReason);
+    {
+        var result = await _adminRepository.RejectPaymentAsync(paymentRequestId, adminId, rejectionReason);
+        if (result.Success)
+            await NotifyStudentAsync(paymentRequestId,
+                course => $"تم رفض طلب اشتراكك في كورس «{course}». السبب: {rejectionReason}",
+                "/StudentCourses/MyPayments");
+        return result;
+    }
+
+    // The notification is a convenience: if saving it fails, the approval or rejection that already
+    // happened must stay valid, so a database error here is ignored.
+    private async Task NotifyStudentAsync(int paymentRequestId, Func<string, string> message, string link)
+    {
+        if (_notifications == null) return;
+        try
+        {
+            var request = await _adminRepository.GetPaymentRequestByIdAsync(paymentRequestId);
+            if (request == null) return;
+            await _notifications.NotifyAsync(request.StudentId, message(request.Course.Title), link);
+        }
+        catch (DbUpdateException)
+        {
+        }
+    }
+
     // ---------------- Parents ----------------
 
     public async Task<List<ParentListItemViewModel>> GetParentsAsync()
@@ -188,7 +290,16 @@ public class AdminService : IAdminService
             CreatedAt = DateTime.UtcNow
         };
 
-        var result = await _userManager.CreateAsync(parent, model.Password);
+        IdentityResult result;
+        try
+        {
+            result = await _userManager.CreateAsync(parent, model.Password);
+        }
+        catch (DbUpdateException ex) when (IsUniqueViolation(ex))
+        {
+            return (false, new[] { "رقم الهاتف مسجل بالفعل لحساب آخر." }, null);
+        }
+
         if (!result.Succeeded)
             return (false, result.Errors.Select(e => e.Description), null);
 
@@ -357,7 +468,16 @@ public class AdminService : IAdminService
         student.PhoneNumber = phone;
         student.ParentPhoneNumber = parentPhone;
 
-        var result = await _userManager.UpdateAsync(student);
+        IdentityResult result;
+        try
+        {
+            result = await _userManager.UpdateAsync(student);
+        }
+        catch (DbUpdateException ex) when (IsUniqueViolation(ex))
+        {
+            return (false, new[] { "رقم الهاتف مسجل بالفعل لحساب آخر." });
+        }
+
         return result.Succeeded
             ? (true, Enumerable.Empty<string>())
             : (false, result.Errors.Select(e => e.Description));
@@ -418,6 +538,9 @@ public class AdminService : IAdminService
 
         return (true, $"تم استرجاع الطالب ({student.FullName}) وهو موقوف حالياً، فعّل الحساب عندما تريد.");
     }
+
+    private static bool IsUniqueViolation(DbUpdateException ex)
+        => ex.InnerException is SqlException { Number: 2601 or 2627 };
 
     private async Task<ApplicationUser?> GetStudentUserAsync(int studentId)
     {

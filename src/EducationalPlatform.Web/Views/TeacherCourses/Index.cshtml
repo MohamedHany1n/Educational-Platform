@@ -1,0 +1,61 @@
+@model List<EducationalPlatform.Web.Models.ViewModels.Teacher.CourseListItemViewModel>
+@{ ViewData["Title"] = "كورساتي"; }
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3 class="fw-bold mb-0">إدارة كورساتي</h3>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> إنشاء كورس جديد</a>
+</div>
+
+<partial name="_StatusMessages" />
+
+<div class="custom-card overflow-hidden">
+    @if (!Model.Any())
+    {
+        <p class="text-muted text-center my-5">لسه معندكش كورسات. ابدأ بإضافة أول كورس.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>عنوان الكورس</th><th>السعر</th><th>الدروس</th>
+                        <th>المشتركين</th><th>الحالة</th><th>التاريخ</th><th>الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var c in Model)
+                {
+                    <tr>
+                        <td class="fw-bold">@c.Title</td>
+                        <td>@(c.Price <= 0 ? "مجاني" : c.Price.ToString("0.00") + " ج.م")</td>
+                        <td>@c.LessonsCount درس</td>
+                        <td>@c.EnrollmentsCount طالب</td>
+                        <td>
+                            <span class="badge @(c.IsPublished ? "bg-success" : "bg-secondary")">
+                                @(c.IsPublished ? "منشور" : "مسودة")
+                            </span>
+                        </td>
+                        <td class="small text-muted">@c.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd")</td>
+                        <td>
+                            <div class="d-flex flex-wrap gap-1">
+                                <a asp-controller="TeacherLessons" asp-action="Index" asp-route-courseId="@c.Id" class="btn btn-sm btn-outline-primary">الدروس</a>
+                                <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-outline-secondary">تعديل</a>
+                                <form asp-action="TogglePublish" asp-route-id="@c.Id" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm @(c.IsPublished ? "btn-outline-warning" : "btn-outline-success")">
+                                        @(c.IsPublished ? "إلغاء النشر" : "نشر")
+                                    </button>
+                                </form>
+                                <form asp-action="Delete" asp-route-id="@c.Id" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"
+                                            onclick="return confirm('هل أنت متأكد من حذف الكورس؟')">حذف</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

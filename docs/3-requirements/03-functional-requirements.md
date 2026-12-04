@@ -15,6 +15,7 @@
 | FR-29 | The admin shall review pending registrations and approve or reject them; the approval time is recorded. |
 | FR-30 | Phone numbers shall follow the Egyptian mobile format (01xxxxxxxxx), a phone number cannot belong to two accounts, and the parent phone shall differ from the student phone. |
 | FR-31 | A deleted student shall be hidden and unable to log in while payments, progress and grades are kept; the admin can restore the account, which returns as suspended. |
+| FR-33 | Every logged-in user shall be able to change their own password. |
 
 ### Courses & Lessons
 | ID | Requirement |
@@ -58,4 +59,9 @@
 |----|-------------|
 | FR-26 | A parent shall view progress (lesson completion) and grades of linked children only. |
 | FR-27 | The admin shall view reports: users count, enrollments per course, requests by status, revenue from approved requests. |
+
+### Notifications
+| ID | Requirement |
+|----|-------------|
+| FR-34 | The system shall show in-app notifications to a user (with an unread counter) when their payment request is approved or rejected, and when their exam is graded (students and their linked parents). A user can open and mark only their own notifications as read. |
 

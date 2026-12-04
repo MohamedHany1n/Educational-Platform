@@ -1,0 +1,83 @@
+@using EducationalPlatform.Web.Models.Enums
+@using EducationalPlatform.Web.Models.ViewModels
+@model EducationalPlatform.Web.Models.ViewModels.Admin.AdminReportsViewModel
+@{
+    ViewData["Title"] = "التقارير";
+}
+
+<h3 class="fw-bold mb-4">التقارير</h3>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="custom-card h-100"><div class="card-body">
+            <h6 class="text-muted small">المدرسين</h6><div class="fs-3 fw-bold text-primary-custom">@Model.TotalTeachers</div>
+        </div></div>
+    </div>
+    <div class="col-md-3">
+        <div class="custom-card h-100"><div class="card-body">
+            <h6 class="text-muted small">الطلاب</h6><div class="fs-3 fw-bold text-primary-custom">@Model.TotalStudents</div>
+        </div></div>
+    </div>
+    <div class="col-md-3">
+        <div class="custom-card h-100"><div class="card-body">
+            <h6 class="text-muted small">أولياء الأمور</h6><div class="fs-3 fw-bold text-primary-custom">@Model.TotalParents</div>
+        </div></div>
+    </div>
+    <div class="col-md-3">
+        <div class="custom-card h-100"><div class="card-body">
+            <h6 class="text-muted small">إجمالي الإيرادات (المقبولة)</h6><div class="fs-3 fw-bold text-primary-custom">@Model.TotalApprovedRevenue.ToString("N2") ج.م</div>
+        </div></div>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header fw-bold">طلبات الاشتراك حسب الحالة</div>
+    <div class="card-body">
+        <div class="d-flex gap-3 flex-wrap">
+            @foreach (var status in Enum.GetValues<PaymentStatus>())
+            {
+                var (text, css) = DisplayNames.ForPayment(status);
+                <div>
+                    <span class="badge @css fs-6">@text</span>
+                    <span class="fs-5 ms-2">@(Model.RequestsByStatus.GetValueOrDefault(status, 0))</span>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header fw-bold">الاشتراكات والإيرادات لكل كورس</div>
+    <div class="card-body">
+        @if (!Model.Courses.Any())
+        {
+            <p class="text-muted text-center my-3">لا توجد كورسات حتى الآن.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>الكورس</th>
+                            <th>المدرس</th>
+                            <th>عدد المشتركين</th>
+                            <th>الإيراد</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.Courses)
+                        {
+                            <tr>
+                                <td>@row.Title</td>
+                                <td>@row.TeacherName</td>
+                                <td>@row.EnrollmentsCount</td>
+                                <td>@row.Revenue.ToString("N2") ج.م</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

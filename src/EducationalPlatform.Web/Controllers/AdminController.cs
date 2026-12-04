@@ -66,6 +66,36 @@ public class AdminController : Controller
         return RedirectToAction(nameof(Teachers));
     }
 
+    // ---------------- Courses (FR-09) ----------------
+
+    [HttpGet]
+    public async Task<IActionResult> Courses()
+        => View(await _adminService.GetCoursesAsync());
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ToggleCourseVisibility(int id)
+    {
+        var (success, message) = await _adminService.ToggleCourseVisibilityAsync(id);
+        TempData[success ? "SuccessMessage" : "ErrorMessage"] = message;
+        return RedirectToAction(nameof(Courses));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteCourse(int id)
+    {
+        var (success, message) = await _adminService.DeleteCourseAsync(id);
+        TempData[success ? "SuccessMessage" : "ErrorMessage"] = message;
+        return RedirectToAction(nameof(Courses));
+    }
+
+    // ---------------- Reports (FR-27) ----------------
+
+    [HttpGet]
+    public async Task<IActionResult> Reports()
+        => View(await _adminService.GetReportsAsync());
+
     // ---------------- Students ----------------
 
     [HttpGet]
@@ -227,6 +257,20 @@ public class AdminController : Controller
         ViewBag.SelectedStatus = status;
         var payments = await _adminService.GetPaymentRequestsAsync(status);
         return View(payments);
+    }
+
+    // Receipts are stored outside wwwroot, so this action is the ONLY way to see one.
+    // The class-level [Authorize(Roles = "Admin")] protects it; anonymous users and other roles never reach it.
+    [HttpGet]
+    public async Task<IActionResult> Receipt(int id)
+    {
+        var receipt = await _adminService.GetReceiptFileAsync(id);
+        if (receipt == null) return NotFound();
+
+        // Never cached, never sniffed into another type, and shown inline only as the image it was validated to be.
+        Response.Headers["Cache-Control"] = "private, no-store";
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        return PhysicalFile(receipt.PhysicalPath, receipt.ContentType);
     }
 
     [HttpPost]

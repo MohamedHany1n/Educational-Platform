@@ -83,7 +83,8 @@ namespace EducationalPlatform.Web.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("PhoneNumber")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("bit");
@@ -108,6 +109,10 @@ namespace EducationalPlatform.Web.Migrations
                         .HasDatabaseName("UserNameIndex")
                         .HasFilter("[NormalizedUserName] IS NOT NULL");
 
+                    b.HasIndex("PhoneNumber")
+                        .IsUnique()
+                        .HasFilter("[PhoneNumber] IS NOT NULL");
+
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
@@ -131,22 +136,42 @@ namespace EducationalPlatform.Web.Migrations
                     b.Property<decimal?>("Score")
                         .HasColumnType("decimal(5,2)");
 
-                    b.Property<int?>("SelectedOptionId")
-                        .HasColumnType("int");
-
                     b.Property<string>("TeacherFeedback")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AttemptId");
-
                     b.HasIndex("QuestionId");
 
-                    b.HasIndex("SelectedOptionId");
+                    b.HasIndex("AttemptId", "QuestionId")
+                        .IsUnique();
 
                     b.ToTable("AttemptAnswers");
+                });
+
+            modelBuilder.Entity("EducationalPlatform.Web.Models.AttemptAnswerOption", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AttemptAnswerId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QuestionOptionId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("QuestionOptionId");
+
+                    b.HasIndex("AttemptAnswerId", "QuestionOptionId")
+                        .IsUnique();
+
+                    b.ToTable("AttemptAnswerOptions");
                 });
 
             modelBuilder.Entity("EducationalPlatform.Web.Models.Course", b =>
@@ -162,6 +187,9 @@ namespace EducationalPlatform.Web.Migrations
 
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsHiddenByAdmin")
+                        .HasColumnType("bit");
 
                     b.Property<bool>("IsPublished")
                         .HasColumnType("bit");
@@ -202,7 +230,7 @@ namespace EducationalPlatform.Web.Migrations
                     b.Property<DateTime>("EnrolledAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("PaymentRequestId")
+                    b.Property<int?>("PaymentRequestId")
                         .HasColumnType("int");
 
                     b.Property<int>("StudentId")
@@ -213,7 +241,8 @@ namespace EducationalPlatform.Web.Migrations
                     b.HasIndex("CourseId");
 
                     b.HasIndex("PaymentRequestId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[PaymentRequestId] IS NOT NULL");
 
                     b.HasIndex("StudentId", "CourseId")
                         .IsUnique();
@@ -241,6 +270,9 @@ namespace EducationalPlatform.Web.Migrations
                     b.Property<bool>("IsPublished")
                         .HasColumnType("bit");
 
+                    b.Property<int>("MaxAttempts")
+                        .HasColumnType("int");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -250,7 +282,12 @@ namespace EducationalPlatform.Web.Migrations
 
                     b.HasIndex("CourseId");
 
-                    b.ToTable("Exams");
+                    b.ToTable("Exams", t =>
+                        {
+                            t.HasCheckConstraint("CK_Exams_DurationMinutes", "[DurationMinutes] > 0");
+
+                            t.HasCheckConstraint("CK_Exams_MaxAttempts", "[MaxAttempts] > 0");
+                        });
                 });
 
             modelBuilder.Entity("EducationalPlatform.Web.Models.ExamAttempt", b =>
@@ -260,6 +297,9 @@ namespace EducationalPlatform.Web.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AttemptNumber")
+                        .HasColumnType("int");
 
                     b.Property<int>("ExamId")
                         .HasColumnType("int");
@@ -283,11 +323,15 @@ namespace EducationalPlatform.Web.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ExamId");
-
                     b.HasIndex("StudentId");
 
-                    b.ToTable("ExamAttempts");
+                    b.HasIndex("ExamId", "StudentId", "AttemptNumber")
+                        .IsUnique();
+
+                    b.ToTable("ExamAttempts", t =>
+                        {
+                            t.HasCheckConstraint("CK_ExamAttempts_AttemptNumber", "[AttemptNumber] >= 1");
+                        });
                 });
 
             modelBuilder.Entity("EducationalPlatform.Web.Models.Lesson", b =>
@@ -343,6 +387,39 @@ namespace EducationalPlatform.Web.Migrations
                     b.HasIndex("LessonId");
 
                     b.ToTable("LessonProgress");
+                });
+
+            modelBuilder.Entity("EducationalPlatform.Web.Models.Notification", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsRead")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Link")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "IsRead");
+
+                    b.ToTable("Notifications");
                 });
 
             modelBuilder.Entity("EducationalPlatform.Web.Models.ParentStudent", b =>
@@ -428,10 +505,13 @@ namespace EducationalPlatform.Web.Migrations
 
                     b.HasIndex("ReviewedByAdminId");
 
-                    b.HasIndex("StudentId");
-
                     b.HasIndex("PaymentMethod", "TransactionNumber")
                         .IsUnique();
+
+                    b.HasIndex("StudentId", "CourseId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_PaymentRequests_StudentId_CourseId_Pending")
+                        .HasFilter("[Status] = 'Pending'");
 
                     b.ToTable("PaymentRequests");
                 });
@@ -463,7 +543,12 @@ namespace EducationalPlatform.Web.Migrations
 
                     b.HasIndex("ExamId");
 
-                    b.ToTable("Questions");
+                    b.ToTable("Questions", t =>
+                        {
+                            t.HasCheckConstraint("CK_Questions_Marks", "[Marks] > 0");
+
+                            t.HasCheckConstraint("CK_Questions_Type", "[Type] IN ('MCQ', 'Essay')");
+                        });
                 });
 
             modelBuilder.Entity("EducationalPlatform.Web.Models.QuestionOption", b =>
@@ -639,16 +724,28 @@ namespace EducationalPlatform.Web.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("EducationalPlatform.Web.Models.QuestionOption", "SelectedOption")
-                        .WithMany()
-                        .HasForeignKey("SelectedOptionId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.Navigation("Attempt");
 
                     b.Navigation("Question");
+                });
 
-                    b.Navigation("SelectedOption");
+            modelBuilder.Entity("EducationalPlatform.Web.Models.AttemptAnswerOption", b =>
+                {
+                    b.HasOne("EducationalPlatform.Web.Models.AttemptAnswer", "AttemptAnswer")
+                        .WithMany("SelectedOptions")
+                        .HasForeignKey("AttemptAnswerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EducationalPlatform.Web.Models.QuestionOption", "QuestionOption")
+                        .WithMany()
+                        .HasForeignKey("QuestionOptionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("AttemptAnswer");
+
+                    b.Navigation("QuestionOption");
                 });
 
             modelBuilder.Entity("EducationalPlatform.Web.Models.Course", b =>
@@ -673,8 +770,7 @@ namespace EducationalPlatform.Web.Migrations
                     b.HasOne("EducationalPlatform.Web.Models.PaymentRequest", "PaymentRequest")
                         .WithOne("Enrollment")
                         .HasForeignKey("EducationalPlatform.Web.Models.Enrollment", "PaymentRequestId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("EducationalPlatform.Web.Models.ApplicationUser", "Student")
                         .WithMany("Enrollments")
@@ -747,6 +843,17 @@ namespace EducationalPlatform.Web.Migrations
                     b.Navigation("Lesson");
 
                     b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("EducationalPlatform.Web.Models.Notification", b =>
+                {
+                    b.HasOne("EducationalPlatform.Web.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("EducationalPlatform.Web.Models.ParentStudent", b =>
@@ -889,6 +996,11 @@ namespace EducationalPlatform.Web.Migrations
                     b.Navigation("Parents");
 
                     b.Navigation("PaymentRequests");
+                });
+
+            modelBuilder.Entity("EducationalPlatform.Web.Models.AttemptAnswer", b =>
+                {
+                    b.Navigation("SelectedOptions");
                 });
 
             modelBuilder.Entity("EducationalPlatform.Web.Models.Course", b =>

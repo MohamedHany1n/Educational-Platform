@@ -4,24 +4,11 @@
 }
 
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2>ولي الأمر: @Model.FullName</h2>
+    <h3 class="fw-bold mb-0">ولي الأمر: @Model.FullName</h3>
     <a asp-action="Parents" class="btn btn-outline-secondary">رجوع للقائمة</a>
 </div>
 
-@if (TempData["SuccessMessage"] != null)
-{
-    <div class="alert alert-success alert-dismissible fade show">
-        @TempData["SuccessMessage"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-}
-@if (TempData["ErrorMessage"] != null)
-{
-    <div class="alert alert-danger alert-dismissible fade show">
-        @TempData["ErrorMessage"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-}
+<partial name="_StatusMessages" />
 
 <div class="card shadow-sm mb-4">
     <div class="card-body">
@@ -55,7 +42,7 @@
             <form asp-action="LinkStudent" method="post" class="row g-2 align-items-end">
                 <input type="hidden" name="parentId" value="@Model.Id" />
                 <div class="col-md-9">
-                    <label class="form-label">اختر الطالب</label>
+                    <label class="form-label fw-semibold">اختر الطالب</label>
                     <select name="studentId" class="form-select" required>
                         <option value="">-- اختر الطالب --</option>
                         @foreach (var student in Model.AvailableStudents)
@@ -82,8 +69,8 @@
         else
         {
             <div class="table-responsive">
-                <table class="table table-bordered table-hover align-middle">
-                    <thead class="table-light">
+                <table class="table table-hover align-middle">
+                    <thead>
                         <tr>
                             <th>#</th>
                             <th>اسم الطالب</th>

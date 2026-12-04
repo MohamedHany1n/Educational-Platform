@@ -7,6 +7,13 @@ namespace EducationalPlatform.Web.Repositories;
 public interface IAdminRepository
 {
     Task<int> GetCoursesCountAsync();
+    Task<List<AdminCourseListItemViewModel>> GetAllCoursesAsync();
+    Task<Course?> GetCourseByIdAsync(int courseId);
+    Task<bool> CourseHasDependenciesAsync(int courseId);
+    Task DeleteCourseAsync(Course course);
+    Task SaveChangesAsync();
+    Task<Dictionary<PaymentStatus, int>> GetPaymentStatusCountsAsync();
+    Task<List<CourseReportRow>> GetCourseReportRowsAsync();
     Task<int> GetPendingPaymentsCountAsync();
     Task<decimal> GetTotalApprovedRevenueAsync();
     Task<Dictionary<int, int>> GetTeacherCoursesCountMapAsync();
@@ -19,6 +26,7 @@ public interface IAdminRepository
     Task<(List<StudentListItemViewModel> Items, int TotalCount)> GetStudentsAsync(string? search, string? status, int page, int pageSize);
     Task<StudentDetailsViewModel?> GetStudentDetailsAsync(int studentId);
     Task<List<PaymentRequest>> GetPaymentRequestsAsync(PaymentStatus? status = null);
+    Task<List<PaymentRequest>> GetRecentPaymentRequestsAsync(PaymentStatus status, int take);
     Task<PaymentRequest?> GetPaymentRequestByIdAsync(int id);
     Task<(bool Success, string Message)> ApprovePaymentAsync(int paymentRequestId, int adminId);
     Task<(bool Success, string Message)> RejectPaymentAsync(int paymentRequestId, int adminId, string rejectionReason);

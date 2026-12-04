@@ -1,8 +1,273 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@model EducationalPlatform.Web.Models.ViewModels.LandingViewModel
+@{
+    ViewData["Title"] = "منصتك التعليمية المتكاملة";
+    ViewData["FullWidth"] = true;
+
+    var isAuth = User.Identity != null && User.Identity.IsAuthenticated;
+    var isStudent = User.IsInRole("Student");
+    var isParent = User.IsInRole("Parent");
+
+    // زر لوحة المستخدم لو هو مسجل دخول
+    string dashController = "Account", dashAction = "Login", dashText = "تسجيل الدخول";
+    if (User.IsInRole("Admin")) { dashController = "Admin"; dashAction = "Index"; dashText = "لوحة الإدارة"; }
+    else if (User.IsInRole("Teacher")) { dashController = "TeacherCourses"; dashAction = "Index"; dashText = "كورساتي"; }
+    else if (isStudent) { dashController = "StudentLearning"; dashAction = "MyCourses"; dashText = "كورساتي"; }
+    else if (isParent) { dashController = "Parent"; dashAction = "Index"; dashText = "متابعة الأبناء"; }
+
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<!-- Hero -->
+<section class="hero-section">
+    <div class="container">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7">
+                <div class="hero-badge mb-3">
+                    <i class="bi bi-stars"></i>
+                    <span>منصة تعليمية متكاملة للطلاب وأولياء الأمور</span>
+                </div>
+                <h1 class="hero-title mb-3">
+                    ذاكر بذكاء، تابع مستواك، وحقق أعلى الدرجات مع <span>LearnBest</span>
+                </h1>
+                <p class="lead text-muted mb-4" style="font-size: 1.1rem; line-height: 1.7;">
+                    نجمع لك المدرسين في مكان واحد. دروس فيديو منظمة، وامتحانات اختيار من متعدد ومقالية، ولوحة متابعة خاصة لولي الأمر للاطمئنان على مستوى ابنه خطوة بخطوة.
+                </p>
+                <div class="d-flex flex-wrap gap-3">
+                    @if (isAuth)
+                    {
+                        <a asp-controller="@dashController" asp-action="@dashAction" class="btn btn-primary btn-lg px-4">
+                            @dashText <i class="bi bi-arrow-left ms-1"></i>
+                        </a>
+                        @if (isStudent)
+                        {
+                            <a asp-controller="StudentCourses" asp-action="Index" class="btn btn-outline-primary btn-lg px-4">
+                                تصفح الكورسات المتاحة
+                            </a>
+                        }
+                    }
+                    else
+                    {
+                        <a href="#courses" class="btn btn-primary btn-lg px-4">
+                            تصفح الكورسات المتاحة <i class="bi bi-arrow-left ms-1"></i>
+                        </a>
+                        <a asp-controller="Account" asp-action="Register" class="btn btn-outline-primary btn-lg px-4">
+                            سجل كطالب جديد
+                        </a>
+                    }
+                </div>
+
+                <!-- أرقام حقيقية من قاعدة البيانات -->
+                <div class="row g-3 mt-4 pt-2">
+                    <div class="col-4 col-sm-3">
+                        <div class="fw-bold fs-4 text-primary-custom">@Model.CoursesCount</div>
+                        <div class="small text-muted">كورس منشور</div>
+                    </div>
+                    <div class="col-4 col-sm-3">
+                        <div class="fw-bold fs-4 text-secondary-custom">@Model.LessonsCount</div>
+                        <div class="small text-muted">درس فيديو</div>
+                    </div>
+                    <div class="col-4 col-sm-3">
+                        <div class="fw-bold fs-4 text-primary-custom">@Model.TeachersCount</div>
+                        <div class="small text-muted">مدرس</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- كارت توضيحي -->
+            <div class="col-lg-5">
+                <div class="hero-illustration-box">
+                    <div class="d-flex align-items-center justify-content-between border-bottom pb-3 mb-3">
+                        <span class="badge bg-success-subtle text-success px-3 py-2 rounded-pill">
+                            <i class="bi bi-check-circle-fill me-1"></i> رحلة الطالب
+                        </span>
+                        <span class="text-muted small fw-semibold">مثال توضيحي</span>
+                    </div>
+
+                    <div class="p-3 rounded-3 bg-primary-light mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fw-bold text-primary-custom">مراجعة الفيزياء - الفصل الأول</span>
+                            <span class="badge bg-primary">مشترك</span>
+                        </div>
+                        <div class="small text-muted mb-2">أكملت 8 من 10 دروس</div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar" role="progressbar" style="width: 80%; background-color: var(--secondary-color);"></div>
+                        </div>
+                    </div>
+
+                    <div class="p-3 rounded-3 border bg-white mb-3 d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="fw-bold small">امتحان شامل على الوحدة الأولى</div>
+                            <div class="text-muted" style="font-size: 0.8rem;">المدة: 45 دقيقة • 20 سؤال</div>
+                        </div>
+                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">تم التصحيح: 19/20</span>
+                    </div>
+
+                    <div class="p-3 rounded-3 bg-secondary-light d-flex align-items-center gap-3">
+                        <div class="bg-white p-2 rounded-circle text-secondary-custom shadow-sm">
+                            <i class="bi bi-shield-check fs-4"></i>
+                        </div>
+                        <div>
+                            <div class="fw-bold small text-dark">حساب ولي الأمر مرتبط</div>
+                            <div class="text-muted" style="font-size: 0.8rem;">يتابع الكورسات والدروس ونتائج الامتحانات</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- طريقة الاشتراك -->
+<section id="how-it-works" class="py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="section-title mb-2">إزاي <span class="text-primary-custom">LearnBest</span> بتشتغل؟</h2>
+            <p class="section-subtitle">4 خطوات بسيطة تفصلك عن بدء مذاكرتك ومتابعة مستواك</p>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-3">
+                <div class="step-card">
+                    <div class="step-number">1</div>
+                    <h5 class="fw-bold mb-2">أنشئ حسابك بسهولة</h5>
+                    <p class="text-muted small mb-0">
+                        سجل بياناتك ورقم ولي أمرك، وفريق الإدارة يراجع حسابك ويفعّله وينشئ حساب ولي الأمر ويربطه بحسابك.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="step-card">
+                    <div class="step-number alt">2</div>
+                    <h5 class="fw-bold mb-2">اختر الكورس المناسب</h5>
+                    <p class="text-muted small mb-0">
+                        تصفح الكورسات المتاحة، اطلع على قائمة الدروس، واختر كورس مجاني أو مدفوع.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="step-card">
+                    <div class="step-number">3</div>
+                    <h5 class="fw-bold mb-2">حوّل وارفع الإيصال</h5>
+                    <p class="text-muted small mb-0">
+                        للكورسات المدفوعة، حوّل المبلغ عبر إنستاباي أو فودافون كاش وارفع صورة الإيصال، ويتفعل الكورس بعد مراجعة الإدارة.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="step-card">
+                    <div class="step-number alt">4</div>
+                    <h5 class="fw-bold mb-2">ذاكر وحل الامتحانات</h5>
+                    <p class="text-muted small mb-0">
+                        شاهد الدروس، سجّل إنجازك، وحل الامتحانات، وولي أمرك يتابع مستواك أولاً بأول.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- أحدث الكورسات -->
+<section id="courses" class="py-5 bg-white border-top border-bottom">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-3">
+            <div>
+                <h2 class="section-title mb-1">أحدث الكورسات المتاحة</h2>
+                <p class="section-subtitle mb-0">اختر الكورس وابدأ رحلة التفوق الآن</p>
+            </div>
+            @if (isStudent)
+            {
+                <a asp-controller="StudentCourses" asp-action="Index" class="btn btn-outline-primary">
+                    عرض كل الكورسات <i class="bi bi-arrow-left ms-1"></i>
+                </a>
+            }
+            else if (!isAuth && Model.Courses.Any())
+            {
+                <a asp-controller="Account" asp-action="Login" class="btn btn-outline-primary">
+                    سجّل دخولك لعرض كل الكورسات <i class="bi bi-arrow-left ms-1"></i>
+                </a>
+            }
+        </div>
+
+        @if (!Model.Courses.Any())
+        {
+            <div class="alert alert-info text-center mb-0">لا توجد كورسات منشورة حالياً.</div>
+        }
+        else
+        {
+            <div class="row g-4">
+                @foreach (var c in Model.Courses)
+                {
+                    <div class="col-md-6 col-lg-4">
+                        <partial name="_CourseCard" model="c" />
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+<!-- المدرسين -->
+@if (Model.Teachers.Any())
+{
+    <section id="teachers" class="py-5">
+        <div class="container">
+            <div class="text-center mb-5">
+                <h2 class="section-title mb-2">مدرسو <span class="text-primary-custom">LearnBest</span></h2>
+                <p class="section-subtitle">المدرسون الذين يقدمون الكورسات المتاحة على المنصة</p>
+            </div>
+
+            <div class="row g-4 justify-content-center">
+                @for (var i = 0; i < Model.Teachers.Count; i++)
+                {
+                    var t = Model.Teachers[i];
+                    var alt = i % 2 == 1;
+                    <div class="col-6 col-md-3">
+                        <a asp-controller="Home" asp-action="Teacher" asp-route-id="@t.Id" class="teacher-card">
+                            <div class="teacher-avatar @(alt ? "alt" : "")">
+                                <i class="bi bi-person-fill"></i>
+                            </div>
+                            <h6 class="fw-bold mb-2">@t.Name</h6>
+                            <span class="badge @(alt ? "bg-secondary-light text-secondary-custom" : "bg-primary-light text-primary-custom")">
+                                @(t.CoursesCount == 1 ? "كورس واحد" : t.CoursesCount + " كورسات")
+                            </span>
+                            <div class="teacher-cta small mt-3">عرض الكورسات <i class="bi bi-arrow-left ms-1"></i></div>
+                        </a>
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+<!-- ولي الأمر -->
+@if (!isAuth || isParent)
+{
+    <section class="container my-4">
+        <div class="parent-banner shadow-sm">
+            <div class="row align-items-center g-4">
+                <div class="col-lg-8">
+                    <span class="badge bg-secondary-light text-secondary-custom mb-2 px-3 py-2">
+                        <i class="bi bi-people-fill me-1"></i> ميزة خاصة لأولياء الأمور
+                    </span>
+                    <h3 class="fw-bold mb-2">ولي الأمر شريك أساسي في رحلة النجاح</h3>
+                    <p class="text-muted mb-0">
+                        بعد تسجيل الطالب، تنشئ إدارة المنصة حساب ولي الأمر وتربطه بحساب ابنه، ليتابع الكورسات المشترك فيها، ونسبة إكمال الدروس، ونتائج الامتحانات أولاً بأول.
+                    </p>
+                </div>
+                <div class="col-lg-4 text-lg-end">
+                    @if (isParent)
+                    {
+                        <a asp-controller="Parent" asp-action="Index" class="btn btn-secondary-accent btn-lg px-4">
+                            متابعة الأبناء <i class="bi bi-arrow-left ms-1"></i>
+                        </a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Account" asp-action="Login" class="btn btn-secondary-accent btn-lg px-4">
+                            دخول ولي الأمر <i class="bi bi-arrow-left ms-1"></i>
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+    </section>
+}

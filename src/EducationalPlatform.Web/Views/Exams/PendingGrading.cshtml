@@ -1,0 +1,54 @@
+@model List<EducationalPlatform.Web.Models.ViewModels.Exam.PendingGradingViewModel>
+
+@{
+    ViewData["Title"] = "قيد المراجعة";
+}
+
+<h3 class="fw-bold mb-1">تصحيح الأسئلة المقالية (قيد المراجعة)</h3>
+<p class="text-muted small mb-4">محاولات الطلاب التي تنتظر تصحيح الأسئلة المقالية</p>
+
+<partial name="_StatusMessages" />
+
+@if (!Model.Any())
+{
+    <div class="custom-card p-5 text-center text-muted">
+        <i class="bi bi-check2-circle fs-1 d-block mb-2 text-success"></i>
+        لا توجد محاولات تنتظر التصحيح حاليًا.
+    </div>
+}
+else
+{
+    <div class="custom-card overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>الطالب</th>
+                        <th>الامتحان</th>
+                        <th>الكورس</th>
+                        <th>المحاولة</th>
+                        <th>وقت التسليم</th>
+                        <th>أسئلة مقالية معلقة</th>
+                        <th>الإجراء</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var attempt in Model)
+                    {
+                        <tr>
+                            <td class="fw-bold" dir="auto">@attempt.StudentName</td>
+                            <td dir="auto">@attempt.ExamTitle</td>
+                            <td dir="auto">@attempt.CourseTitle</td>
+                            <td>#@attempt.AttemptNumber</td>
+                            <td class="small text-muted"><span dir="ltr">@attempt.SubmittedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span></td>
+                            <td><span class="badge bg-warning text-dark">@attempt.PendingEssaysCount</span></td>
+                            <td>
+                                <a asp-action="GradeAttempt" asp-route-id="@attempt.AttemptId" class="btn btn-sm btn-primary">تصحيح</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

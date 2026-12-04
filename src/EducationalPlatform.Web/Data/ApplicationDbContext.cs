@@ -1,4 +1,4 @@
-using EducationalPlatform.Web.Models;
+﻿using EducationalPlatform.Web.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +13,9 @@ public class ApplicationDbContext
     {
     }
 
+    /// <summary>Name of the filtered unique index that allows one pending payment request per student and course.</summary>
+    public const string PendingRequestIndexName = "IX_PaymentRequests_StudentId_CourseId_Pending";
+
     public DbSet<Course> Courses => Set<Course>();
     public DbSet<Lesson> Lessons => Set<Lesson>();
     public DbSet<PaymentRequest> PaymentRequests => Set<PaymentRequest>();
@@ -25,6 +28,8 @@ public class ApplicationDbContext
     public DbSet<ExamAttempt> ExamAttempts => Set<ExamAttempt>();
     public DbSet<AttemptAnswer> AttemptAnswers => Set<AttemptAnswer>();
 
+    public DbSet<AttemptAnswerOption> AttemptAnswerOptions => Set<AttemptAnswerOption>();
+    public DbSet<Notification> Notifications => Set<Notification>();
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -34,6 +39,12 @@ public class ApplicationDbContext
         {
             e.Property(u => u.FullName).HasMaxLength(100).IsRequired();
             e.Property(u => u.ParentPhoneNumber).HasMaxLength(15);
+            // A phone number belongs to one account only. A unique index cannot sit on
+            // nvarchar(max), so the column is bounded at 450 (the standard Identity key
+            // length, far beyond any phone format). The index is filtered because
+            // SQL Server allows just one NULL in a plain unique index.
+            e.Property(u => u.PhoneNumber).HasMaxLength(450);
+            e.HasIndex(u => u.PhoneNumber).IsUnique().HasFilter("[PhoneNumber] IS NOT NULL");
         });
 
         // ---------- Parent <-> Student ----------
@@ -43,6 +54,15 @@ public class ApplicationDbContext
             e.HasOne(x => x.Parent).WithMany(u => u.Children).HasForeignKey(x => x.ParentId);
             e.HasOne(x => x.Student).WithMany(u => u.Parents).HasForeignKey(x => x.StudentId);
             e.HasOne(x => x.LinkedByAdmin).WithMany().HasForeignKey(x => x.LinkedByAdminId);
+        });
+
+        // ---------- Notifications ----------
+        builder.Entity<Notification>(e =>
+        {
+            e.Property(n => n.Message).HasMaxLength(500).IsRequired();
+            e.Property(n => n.Link).HasMaxLength(200);
+            e.HasOne(n => n.User).WithMany().HasForeignKey(n => n.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(n => new { n.UserId, n.IsRead });
         });
 
         // ---------- Courses & Lessons ----------
@@ -81,6 +101,13 @@ public class ApplicationDbContext
             e.Property(p => p.SenderPhoneNumber).HasMaxLength(15);
             // The same transaction number cannot be submitted twice for the same payment method.
             e.HasIndex(p => new { p.PaymentMethod, p.TransactionNumber }).IsUnique();
+            // A student can have only ONE pending request per course. The database enforces it
+            // (a filtered unique index), so two simultaneous submissions cannot both succeed.
+            // Approved and rejected requests are not covered, so a rejected student can try again.
+            e.HasIndex(p => new { p.StudentId, p.CourseId })
+                .IsUnique()
+                .HasDatabaseName(PendingRequestIndexName)
+                .HasFilter("[Status] = 'Pending'");
             e.HasOne(p => p.Student).WithMany(u => u.PaymentRequests).HasForeignKey(p => p.StudentId);
             e.HasOne(p => p.Course).WithMany(c => c.PaymentRequests).HasForeignKey(p => p.CourseId);
             e.HasOne(p => p.ReviewedByAdmin).WithMany().HasForeignKey(p => p.ReviewedByAdminId);
@@ -90,8 +117,10 @@ public class ApplicationDbContext
         {
             e.HasOne(x => x.Student).WithMany(u => u.Enrollments).HasForeignKey(x => x.StudentId);
             e.HasOne(x => x.Course).WithMany(c => c.Enrollments).HasForeignKey(x => x.CourseId);
+            // Optional: a free-course enrollment has no payment request.
             e.HasOne(x => x.PaymentRequest).WithOne(p => p.Enrollment)
-                .HasForeignKey<Enrollment>(x => x.PaymentRequestId);
+                .HasForeignKey<Enrollment>(x => x.PaymentRequestId)
+                .IsRequired(false);
 
             // A student cannot enroll twice in the same course.
             e.HasIndex(x => new { x.StudentId, x.CourseId }).IsUnique();
@@ -100,16 +129,50 @@ public class ApplicationDbContext
         // ---------- Exams ----------
         builder.Entity<Exam>(e =>
         {
-            e.Property(x => x.Title).HasMaxLength(150).IsRequired();
-            e.HasOne(x => x.Course).WithMany(c => c.Exams).HasForeignKey(x => x.CourseId);
+            e.Property(x => x.Title)
+                .HasMaxLength(150)
+                .IsRequired();
+
+            e.HasOne(x => x.Course)
+                .WithMany(c => c.Exams)
+                .HasForeignKey(x => x.CourseId);
+
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint(
+                    "CK_Exams_DurationMinutes",
+                    "[DurationMinutes] > 0");
+
+                t.HasCheckConstraint(
+                    "CK_Exams_MaxAttempts",
+                    "[MaxAttempts] > 0");
+            });
         });
 
         builder.Entity<Question>(e =>
         {
-            e.Property(q => q.Type).HasConversion<string>().HasMaxLength(10);
-            e.Property(q => q.Marks).HasColumnType("decimal(5,2)");
-            e.HasOne(q => q.Exam).WithMany(x => x.Questions)
-                .HasForeignKey(q => q.ExamId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(q => q.Type)
+                .HasConversion<string>()
+                .HasMaxLength(10);
+
+            e.Property(q => q.Marks)
+                .HasColumnType("decimal(5,2)");
+
+            e.HasOne(q => q.Exam)
+                .WithMany(x => x.Questions)
+                .HasForeignKey(q => q.ExamId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint(
+                    "CK_Questions_Marks",
+                    "[Marks] > 0");
+
+                t.HasCheckConstraint(
+                    "CK_Questions_Type",
+                    "[Type] IN ('MCQ', 'Essay')");
+            });
         });
 
         builder.Entity<QuestionOption>(e =>
@@ -121,10 +184,34 @@ public class ApplicationDbContext
 
         builder.Entity<ExamAttempt>(e =>
         {
-            e.Property(a => a.Status).HasConversion<string>().HasMaxLength(20);
-            e.Property(a => a.TotalScore).HasColumnType("decimal(6,2)");
-            e.HasOne(a => a.Exam).WithMany(x => x.Attempts).HasForeignKey(a => a.ExamId);
-            e.HasOne(a => a.Student).WithMany(u => u.ExamAttempts).HasForeignKey(a => a.StudentId);
+            e.Property(a => a.Status)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+
+            e.Property(a => a.TotalScore)
+                .HasColumnType("decimal(6,2)");
+
+            e.HasOne(a => a.Exam)
+                .WithMany(x => x.Attempts)
+                .HasForeignKey(a => a.ExamId);
+
+            e.HasOne(a => a.Student)
+                .WithMany(u => u.ExamAttempts)
+                .HasForeignKey(a => a.StudentId);
+
+            e.HasIndex(a => new
+            {
+                a.ExamId,
+                a.StudentId,
+                a.AttemptNumber
+            }).IsUnique();
+
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint(
+                    "CK_ExamAttempts_AttemptNumber",
+                    "[AttemptNumber] >= 1");
+            });
         });
 
         builder.Entity<AttemptAnswer>(e =>
@@ -134,7 +221,31 @@ public class ApplicationDbContext
             e.HasOne(a => a.Attempt).WithMany(x => x.Answers)
                 .HasForeignKey(a => a.AttemptId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(a => a.Question).WithMany().HasForeignKey(a => a.QuestionId);
-            e.HasOne(a => a.SelectedOption).WithMany().HasForeignKey(a => a.SelectedOptionId);
+            
+            e.HasIndex(a => new
+            {
+                a.AttemptId,
+                a.QuestionId
+            }).IsUnique();
+        });
+
+        builder.Entity<AttemptAnswerOption>(e =>
+        {
+            e.HasOne(x => x.AttemptAnswer)
+                .WithMany(a => a.SelectedOptions)
+                .HasForeignKey(x => x.AttemptAnswerId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            e.HasOne(x => x.QuestionOption)
+                .WithMany()
+                .HasForeignKey(x => x.QuestionOptionId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            e.HasIndex(x => new
+            {
+                x.AttemptAnswerId,
+                x.QuestionOptionId
+            }).IsUnique();
         });
 
         // SQL Server does not allow several cascade-delete paths to the same table,
@@ -145,7 +256,8 @@ public class ApplicationDbContext
             (typeof(Lesson), typeof(Course)),
             (typeof(Question), typeof(Exam)),
             (typeof(QuestionOption), typeof(Question)),
-            (typeof(AttemptAnswer), typeof(ExamAttempt))
+            (typeof(AttemptAnswer), typeof(ExamAttempt)),
+            (typeof(AttemptAnswerOption), typeof(AttemptAnswer))
         };
 
         foreach (var fk in builder.Model.GetEntityTypes()

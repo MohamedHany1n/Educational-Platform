@@ -1,0 +1,178 @@
+@model EducationalPlatform.Web.Models.ViewModels.Exam.AddQuestionViewModel
+@using EducationalPlatform.Web.Models.Enums
+
+@{
+    ViewData["Title"] = "إضافة سؤال";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="custom-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4 class="fw-bold mb-0">إضافة سؤال للامتحان</h4>
+                <span class="badge bg-primary-light text-primary-custom">السؤال رقم @Model.QuestionNumber</span>
+            </div>
+
+            <partial name="_StatusMessages" />
+
+            <form asp-action="AddQuestion" method="post">
+
+                <input type="hidden" asp-for="ExamId" />
+
+                <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Text" class="form-label fw-semibold">نص السؤال</label>
+                    <textarea asp-for="Text" dir="auto" class="form-control" rows="3"></textarea>
+                    <span asp-validation-for="Text" class="text-danger"></span>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-8">
+                        <label asp-for="Type" class="form-label fw-semibold">نوع السؤال</label>
+                        <select asp-for="Type" class="form-select" id="questionType">
+                            <option value="MCQ">اختيار من متعدد</option>
+                            <option value="Essay">مقالي</option>
+                        </select>
+                    </div>
+                    <div class="col-4">
+                        <label asp-for="Marks" class="form-label fw-semibold">الدرجة</label>
+                        <input asp-for="Marks" type="number" step="0.5" min="0.5" class="form-control" />
+                        <span asp-validation-for="Marks" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div id="mcqSection">
+
+                    <hr />
+
+                    <h6 class="fw-bold">الاختيارات (حدد الإجابة الصحيحة)</h6>
+
+                    <div id="optionsContainer">
+
+                        @for (int i = 0; i < Model.Options.Count; i++)
+                        {
+                            <div class="input-group mb-2 option-item">
+
+                                <div class="input-group-text">
+                                    <input type="checkbox"
+                                           name="CorrectOptionIndexes"
+                                           value="@i"
+                                           class="form-check-input"
+                                    @(Model.CorrectOptionIndexes.Contains(i) ? "checked" : "") />
+                                </div>
+
+                                <input name="Options[@i]" dir="auto"
+                                       value="@Model.Options[i]"
+                                       class="form-control"
+                                       placeholder="الاختيار @(i + 1)" />
+
+                                <button type="button" class="btn btn-outline-danger remove-option">حذف</button>
+
+                            </div>
+                        }
+
+                    </div>
+
+                    <button type="button" id="addOption" class="btn btn-outline-primary btn-sm">+ إضافة اختيار آخر</button>
+
+                    <span asp-validation-for="Options" class="text-danger d-block"></span>
+
+                    <span asp-validation-for="CorrectOptionIndexes" class="text-danger d-block"></span>
+
+                </div>
+
+                <hr />
+
+                <button type="submit" class="btn btn-primary w-100">حفظ السؤال</button>
+
+                <a asp-controller="Exams" asp-action="MyExams" class="btn btn-light w-100 mt-2">
+                    إنهاء إضافة الأسئلة
+                </a>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+       const questionType = document.getElementById("questionType");
+const mcqSection = document.getElementById("mcqSection");
+const optionsContainer = document.getElementById("optionsContainer");
+const addOptionButton = document.getElementById("addOption");
+
+function updateQuestionType() {
+    mcqSection.style.display =
+        questionType.value === "MCQ" ? "block" : "none";
+}
+
+function updateRemoveButtons() {
+    const items = optionsContainer.querySelectorAll(".option-item");
+
+    items.forEach(item => {
+        const button = item.querySelector(".remove-option");
+        button.disabled = items.length <= 2;
+    });
+}
+
+function reindexOptions() {
+    const items = optionsContainer.querySelectorAll(".option-item");
+
+    items.forEach((item, index) => {
+        const input = item.querySelector('input:not([type="checkbox"])');
+        const checkbox = item.querySelector('input[type="checkbox"]');
+
+        input.name = `Options[${index}]`;
+        input.placeholder = `الاختيار ${index + 1}`;
+        checkbox.value = index;
+    });
+
+    updateRemoveButtons();
+}
+
+questionType.addEventListener("change", updateQuestionType);
+
+updateQuestionType();
+updateRemoveButtons();
+
+addOptionButton.addEventListener("click", function () {
+    const index = optionsContainer.querySelectorAll(".option-item").length;
+
+    const item = document.createElement("div");
+    item.className = "input-group mb-2 option-item";
+
+    item.innerHTML = `
+        <div class="input-group-text">
+            <input type="checkbox"
+                   name="CorrectOptionIndexes"
+                   value="${index}"
+                   class="form-check-input" />
+        </div>
+
+        <input name="Options[${index}]" dir="auto"
+               class="form-control"
+               placeholder="الاختيار ${index + 1}" />
+
+        <button type="button"
+                class="btn btn-outline-danger remove-option">
+            حذف
+        </button>
+    `;
+
+    optionsContainer.appendChild(item);
+    updateRemoveButtons();
+});
+
+optionsContainer.addEventListener("click", function (event) {
+    if (event.target.classList.contains("remove-option")) {
+        if (optionsContainer.querySelectorAll(".option-item").length > 2) {
+            event.target.closest(".option-item").remove();
+            reindexOptions();
+        }
+    }
+});
+    </script>
+}

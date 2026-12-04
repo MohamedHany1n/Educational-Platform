@@ -1,0 +1,86 @@
+@model List<EducationalPlatform.Web.Models.ViewModels.Exam.MyExamViewModel>
+
+@{
+    ViewData["Title"] = "امتحاناتي";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3 class="fw-bold mb-0">امتحاناتي</h3>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> إنشاء امتحان جديد</a>
+</div>
+
+<partial name="_StatusMessages" />
+
+@if (!Model.Any())
+{
+    <div class="custom-card p-5 text-center text-muted">
+        <i class="bi bi-clipboard-plus fs-1 d-block mb-2"></i>
+        لم تقم بإنشاء أي امتحانات حتى الآن.
+    </div>
+}
+else
+{
+    <div class="custom-card overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>اسم الامتحان</th>
+                        <th>الكورس</th>
+                        <th>المدة</th>
+                        <th>الأسئلة</th>
+                        <th>المحاولات</th>
+                        <th>الحالة</th>
+                        <th>الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var exam in Model)
+                    {
+                        <tr>
+                            <td class="table-content fw-bold" dir="auto">@exam.Title</td>
+                            <td dir="auto">@exam.CourseTitle</td>
+                            <td>@exam.DurationMinutes دقيقة</td>
+                            <td>@exam.QuestionsCount</td>
+                            <td>@exam.MaxAttempts</td>
+                            <td>
+                                @if (exam.IsPublished)
+                                {
+                                    <span class="badge bg-success">منشور</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">مسودة</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="action-buttons">
+                                    <a asp-action="ManageQuestions" asp-route-examId="@exam.Id" class="btn btn-sm btn-outline-primary">إدارة الأسئلة</a>
+                                    <a asp-action="Edit" asp-route-id="@exam.Id" class="btn btn-sm btn-outline-secondary">تعديل</a>
+                                    <a asp-action="Leaderboard" asp-route-id="@exam.Id" class="btn btn-sm btn-outline-dark">لوحة الشرف</a>
+
+                                    <form asp-action="TogglePublish" asp-route-id="@exam.Id" method="post">
+                                        @if (exam.IsPublished)
+                                        {
+                                            <button type="submit" class="btn btn-sm btn-outline-warning">إلغاء النشر</button>
+                                        }
+                                        else
+                                        {
+                                            <button type="submit" class="btn btn-sm btn-outline-success">نشر الامتحان</button>
+                                        }
+                                    </form>
+
+                                    <form asp-action="DeleteExam" asp-route-id="@exam.Id" method="post"
+                                          onsubmit="return confirm('هل أنت متأكد من حذف الامتحان بالكامل وجميع أسئلته؟');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">حذف الامتحان</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

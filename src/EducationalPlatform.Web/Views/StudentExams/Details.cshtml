@@ -1,0 +1,55 @@
+@model EducationalPlatform.Web.Models.ViewModels.Exam.ExamDetailsViewModel
+
+@{
+    ViewData["Title"] = "تفاصيل الامتحان";
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="custom-card p-4 p-md-5 text-center">
+            <span class="badge bg-primary-light text-primary-custom mb-2" dir="auto">@Model.CourseTitle</span>
+            <h3 class="fw-bold mb-4" dir="auto">@Model.Title</h3>
+
+            <div class="row g-3 bg-light rounded-3 p-3 mb-4">
+                <div class="col-6 col-sm-3">
+                    <div class="small text-muted">المدة</div>
+                    <div class="fw-bold fs-5">@Model.DurationMinutes دقيقة</div>
+                </div>
+                <div class="col-6 col-sm-3">
+                    <div class="small text-muted">عدد الأسئلة</div>
+                    <div class="fw-bold fs-5">@Model.QuestionsCount</div>
+                </div>
+                <div class="col-6 col-sm-3">
+                    <div class="small text-muted">الدرجة النهائية</div>
+                    <div class="fw-bold fs-5 text-primary-custom">@Model.TotalMarks</div>
+                </div>
+                <div class="col-6 col-sm-3">
+                    <div class="small text-muted">المحاولات</div>
+                    <div class="fw-bold fs-5">@Model.AttemptsUsed / @Model.MaxAttempts</div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-center flex-wrap gap-2">
+                <a asp-action="Available" class="btn btn-outline-secondary px-4">رجوع</a>
+                @if (Model.RemainingAttempts > 0)
+                {
+                    <form asp-action="Start" asp-route-id="@Model.Id" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-primary px-5 fw-bold">
+                            <i class="bi bi-play-fill me-1"></i> ابدأ الامتحان الآن
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <button class="btn btn-secondary px-4" disabled>استنفدت جميع المحاولات</button>
+                }
+            </div>
+        </div>
+    </div>
+</div>

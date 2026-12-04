@@ -1,0 +1,117 @@
+@using EducationalPlatform.Web.Models.ViewModels.Student
+@model List<CatalogCourseViewModel>
+@{
+    ViewData["Title"] = "الكورسات المتاحة";
+    string[] icons = { "bi-journal-bookmark-fill", "bi-lightning-charge-fill", "bi-calculator-fill" };
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-1">الكورسات المتاحة</h3>
+        <p class="text-muted small mb-0">تصفح الكورسات وحالتك في كل كورس</p>
+    </div>
+    @if (Model.Any())
+    {
+        <input type="text" id="courseSearch" class="form-control form-control-sm search-input" placeholder="ابحث باسم الكورس أو المدرس..." />
+    }
+</div>
+
+<partial name="_StatusMessages" />
+
+@if (!Model.Any())
+{
+    <div class="custom-card p-5 text-center text-muted">
+        <i class="bi bi-journal-x fs-1 d-block mb-2"></i>
+        لا توجد كورسات منشورة حالياً.
+    </div>
+}
+else
+{
+    <div class="row g-4" id="coursesGrid">
+        @foreach (var c in Model)
+        {
+            var isFree = c.Price <= 0;
+            <div class="col-md-6 col-lg-4 course-col" data-search="@(c.Title + " " + c.TeacherName)">
+                <div class="course-card">
+                    <div class="course-media">
+                        @if (!string.IsNullOrEmpty(c.ThumbnailPath))
+                        {
+                            <img src="@c.ThumbnailPath" class="course-img" alt="@c.Title" />
+                        }
+                        else
+                        {
+                            <div class="course-img-placeholder @(c.Id % 2 == 1 ? "alt" : "")">
+                                <i class="bi @(icons[c.Id % icons.Length]) fs-1 opacity-75"></i>
+                            </div>
+                        }
+                        <span class="course-price-badge @(isFree ? "free" : "")">@(isFree ? "مجاني" : c.Price.ToString("N2") + " ج.م")</span>
+                    </div>
+                    <div class="course-body">
+                        <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+                            <span class="small text-muted">@c.TeacherName • @c.LessonsCount درس</span>
+                            @if (c.State == CourseAccessState.Enrolled)
+                            {
+                                <span class="badge bg-success">مشترك</span>
+                            }
+                            else if (c.State == CourseAccessState.Pending)
+                            {
+                                <span class="badge bg-warning text-dark">قيد المراجعة</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">غير مشترك</span>
+                            }
+                        </div>
+                        <h5 class="course-title mb-3">@c.Title</h5>
+
+                        <div class="d-flex gap-2 mt-auto">
+                            @if (c.State == CourseAccessState.Enrolled)
+                            {
+                                <a asp-controller="StudentLearning" asp-action="Learn" asp-route-id="@c.Id" class="btn btn-secondary-accent flex-grow-1">
+                                    <i class="bi bi-play-fill me-1"></i> ادخل الكورس
+                                </a>
+                            }
+                            else if (c.State == CourseAccessState.Pending)
+                            {
+                                <button type="button" class="btn btn-warning flex-grow-1 fw-semibold" disabled>طلبك قيد المراجعة</button>
+                            }
+                            else if (isFree)
+                            {
+                                <form asp-action="EnrollFree" asp-route-id="@c.Id" method="post" class="flex-grow-1 d-flex">
+                                    <button type="submit" class="btn btn-secondary-accent flex-grow-1">اشترك مجاناً</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <a asp-action="Subscribe" asp-route-id="@c.Id" class="btn btn-primary flex-grow-1">اشترك في الكورس</a>
+                            }
+                            <a asp-action="Details" asp-route-id="@c.Id" class="btn btn-outline-secondary" title="التفاصيل">
+                                <i class="bi bi-info-circle"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+    <div id="noResults" class="custom-card p-4 text-center text-muted d-none mt-3">لا توجد نتائج مطابقة للبحث.</div>
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            var input = document.getElementById('courseSearch');
+            if (!input) return;
+            input.addEventListener('input', function () {
+                var q = input.value.trim().toLowerCase();
+                var shown = 0;
+                document.querySelectorAll('.course-col').forEach(function (col) {
+                    var match = (col.getAttribute('data-search') || '').toLowerCase().indexOf(q) !== -1;
+                    col.classList.toggle('d-none', !match);
+                    if (match) shown++;
+                });
+                document.getElementById('noResults').classList.toggle('d-none', shown !== 0);
+            });
+        })();
+    </script>
+}

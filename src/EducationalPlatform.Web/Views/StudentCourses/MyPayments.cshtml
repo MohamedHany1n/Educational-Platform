@@ -1,0 +1,53 @@
+@using EducationalPlatform.Web.Models.ViewModels
+@using EducationalPlatform.Web.Models.ViewModels.Student
+@model List<MyPaymentViewModel>
+@{ ViewData["Title"] = "طلبات الاشتراك"; }
+
+<h3 class="fw-bold mb-4">سجل طلبات الاشتراك</h3>
+
+<partial name="_StatusMessages" />
+
+<div class="custom-card p-4">
+    @if (!Model.Any())
+    {
+        <p class="text-muted text-center my-4">لم ترسل أي طلب اشتراك بعد.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>الكورس</th><th>المبلغ</th><th>الوسيلة</th>
+                        <th>رقم العملية</th><th>الحالة</th><th>التاريخ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var p in Model)
+                {
+                    var status = DisplayNames.ForPayment(p.Status);
+                    <tr>
+                        <td class="fw-bold">@p.CourseTitle</td>
+                        <td>@p.Amount.ToString("N2") ج.م</td>
+                        <td>@DisplayNames.ForMethod(p.PaymentMethod)</td>
+                        <td dir="ltr" style="text-align:right">@p.TransactionNumber</td>
+                        <td>
+                            <span class="badge @status.Css">@status.Text</span>
+                            @if (!string.IsNullOrEmpty(p.RejectionReason))
+                            {
+                                <div class="small text-danger mt-1">السبب: @p.RejectionReason</div>
+                                <a asp-action="Subscribe" asp-route-id="@p.CourseId" class="btn btn-sm btn-outline-primary mt-1">أرسل طلب جديد</a>
+                            }
+                            @if (p.Status == EducationalPlatform.Web.Models.Enums.PaymentStatus.Approved)
+                            {
+                                <div class="mt-1"><a asp-controller="StudentLearning" asp-action="Learn" asp-route-id="@p.CourseId" class="btn btn-sm btn-secondary-accent">ادخل الكورس</a></div>
+                            }
+                        </td>
+                        <td class="small text-muted">@p.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

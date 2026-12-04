@@ -1,59 +1,70 @@
-﻿@model EducationalPlatform.Web.Models.ViewModels.RegisterViewModel
+@model EducationalPlatform.Web.Models.ViewModels.RegisterViewModel
 @{
     ViewData["Title"] = "إنشاء حساب جديد";
 }
 
-<div class="row justify-content-center mt-5">
-    <div class="col-md-6">
-        <div class="card shadow-sm">
-            <div class="card-body p-4">
-                <h3 class="text-center mb-4">إنشاء حساب طالب جديد</h3>
-                <form asp-action="Register" method="post">
-                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+<div class="row justify-content-center py-4">
+    <div class="col-md-9 col-lg-6">
+        <div class="custom-card p-4 p-md-5 shadow-sm">
+            <div class="text-center mb-4">
+                <h3 class="fw-bold">إنشاء حساب طالب جديد</h3>
+                <p class="text-muted small mb-0">املأ بياناتك بدقة لتفعيل حسابك وربطه بولي الأمر</p>
+            </div>
 
-                    <div class="mb-3">
-                        <label asp-for="FullName" class="form-label">الاسم بالكامل</label>
-                        <input asp-for="FullName" class="form-control" />
-                        <span asp-validation-for="FullName" class="text-danger"></span>
-                    </div>
+            <div class="alert alert-info d-flex align-items-start gap-2 small">
+                <i class="bi bi-info-circle-fill fs-5 mt-1"></i>
+                <div>
+                    <strong>ملاحظة هامة:</strong> سيتواصل معك فريق الإدارة لتأكيد حساب ولي الأمر وربطه بحسابك بعد مراجعة البيانات.
+                </div>
+            </div>
 
-                    <div class="mb-3">
-                        <label asp-for="Email" class="form-label">البريد الإلكتروني</label>
-                        <input asp-for="Email" class="form-control" />
-                        <span asp-validation-for="Email" class="text-danger"></span>
-                    </div>
+            <form asp-action="Register" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
-                    <div class="mb-3">
-                        <label asp-for="PhoneNumber" class="form-label">رقم هاتف الطالب</label>
+                <div class="mb-3">
+                    <label asp-for="FullName" class="form-label fw-semibold">الاسم بالكامل</label>
+                    <input asp-for="FullName" class="form-control" placeholder="مثال: أحمد محمود محمد" />
+                    <span asp-validation-for="FullName" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label fw-semibold">البريد الإلكتروني</label>
+                    <input asp-for="Email" class="form-control" placeholder="name@example.com" />
+                    <span asp-validation-for="Email" class="text-danger"></span>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label asp-for="PhoneNumber" class="form-label fw-semibold">رقم هاتف الطالب</label>
                         <input asp-for="PhoneNumber" class="form-control" placeholder="01012345678" inputmode="numeric" />
                         <span asp-validation-for="PhoneNumber" class="text-danger"></span>
                     </div>
-
-                    <div class="mb-3">
-                        <label asp-for="ParentPhoneNumber" class="form-label">رقم هاتف ولي الأمر</label>
+                    <div class="col-md-6">
+                        <label asp-for="ParentPhoneNumber" class="form-label fw-semibold">رقم هاتف ولي الأمر</label>
                         <input asp-for="ParentPhoneNumber" class="form-control" placeholder="01012345678" inputmode="numeric" />
                         <span asp-validation-for="ParentPhoneNumber" class="text-danger"></span>
-                        <div class="form-text">سيتواصل معك فريق الإدارة لتأكيد حساب ولي الأمر وربطه بحسابك.</div>
                     </div>
+                </div>
 
-                    <div class="mb-3">
-                        <label asp-for="Password" class="form-label">كلمة المرور</label>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label asp-for="Password" class="form-label fw-semibold">كلمة المرور</label>
                         <input asp-for="Password" class="form-control" />
                         <span asp-validation-for="Password" class="text-danger"></span>
+                        <div class="form-text" style="font-size: 0.75rem;">6 أحرف على الأقل، وتحتوي على رقم وحرف إنجليزي صغير</div>
                     </div>
-
-                    <div class="mb-3">
-                        <label asp-for="ConfirmPassword" class="form-label">تأكيد كلمة المرور</label>
+                    <div class="col-md-6">
+                        <label asp-for="ConfirmPassword" class="form-label fw-semibold">تأكيد كلمة المرور</label>
                         <input asp-for="ConfirmPassword" class="form-control" />
                         <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
                     </div>
-
-                    <button type="submit" class="btn btn-success w-100">تسجيل</button>
-                </form>
-                <div class="text-center mt-3">
-                    <a asp-action="Login">لديك حساب بالفعل؟ تسجيل الدخول</a>
                 </div>
-            </div>
+
+                <button type="submit" class="btn btn-primary w-100 py-2 mb-3">إنشاء الحساب</button>
+                <div class="text-center small">
+                    لديك حساب بالفعل؟ <a asp-action="Login" class="fw-bold">تسجيل الدخول</a>
+                </div>
+            </form>
         </div>
     </div>
 </div>

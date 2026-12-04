@@ -1,0 +1,19 @@
+@model EducationalPlatform.Web.Models.ViewModels.Teacher.LessonFormViewModel
+@{ ViewData["Title"] = "درس جديد"; }
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="custom-card p-4">
+            <h4 class="fw-bold mb-3">إضافة درس جديد</h4>
+            <form asp-action="Create" method="post">
+                <partial name="_LessonForm" model="Model" />
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary px-4">حفظ</button>
+                    <a asp-action="Index" asp-route-courseId="@Model.CourseId" class="btn btn-light">إلغاء</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

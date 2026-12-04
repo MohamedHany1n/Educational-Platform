@@ -1,0 +1,134 @@
+@using EducationalPlatform.Web.Models.ViewModels.Student
+@model LearnViewModel
+@{ ViewData["Title"] = Model.CourseTitle; }
+
+<div class="custom-card p-3 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div>
+        <a asp-action="MyCourses" class="btn btn-outline-secondary btn-sm mb-2"><i class="bi bi-arrow-right me-1"></i> رجوع لكورساتي</a>
+        <div><span class="badge bg-primary-light text-primary-custom mb-1">@Model.CourseTitle</span></div>
+        @if (Model.CurrentLessonId != 0)
+        {
+            <h5 class="fw-bold mb-0">@Model.CurrentTitle</h5>
+        }
+    </div>
+    <div style="min-width: 220px;">
+        <div class="d-flex justify-content-between small fw-bold mb-1">
+            <span>تقدمك في الكورس:</span>
+            <span class="text-secondary-custom">أكملت @Model.CompletedLessons من @Model.TotalLessons درس</span>
+        </div>
+        <div class="progress" style="height: 8px;" role="progressbar" aria-valuenow="@Model.Percent" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar progress-bar-brand" style="width:@(Model.Percent)%"></div>
+        </div>
+    </div>
+</div>
+
+<partial name="_StatusMessages" />
+
+@if (Model.CurrentLessonId == 0)
+{
+    <div class="custom-card p-5 text-center text-muted">لم تتم إضافة دروس لهذا الكورس بعد.</div>
+}
+else
+{
+    <div class="row g-4">
+        <div class="col-lg-8">
+            @if (Model.EmbedUrl != null)
+            {
+                <div class="ratio ratio-16x9 video-frame mb-3 shadow-sm">
+                    <iframe src="@Model.EmbedUrl" title="@Model.CurrentTitle" allowfullscreen
+                            referrerpolicy="strict-origin-when-cross-origin"
+                            allow="accelerometer; encrypted-media; picture-in-picture"></iframe>
+                </div>
+            }
+            else if (!string.IsNullOrEmpty(Model.CurrentVideoUrl))
+            {
+                <div class="video-wrapper mb-3 shadow-sm">
+                    <i class="bi bi-play-circle-fill display-1 text-white opacity-75 mb-2"></i>
+                    <a href="@Model.CurrentVideoUrl" target="_blank" rel="noopener noreferrer" class="btn btn-light btn-sm">افتح الفيديو في نافذة جديدة</a>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-warning">رابط الفيديو غير صالح. تواصل مع المدرس.</div>
+            }
+
+            <div class="custom-card p-3 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="d-flex gap-2">
+                    @if (Model.PreviousLessonId != null)
+                    {
+                        <a asp-action="Learn" asp-route-id="@Model.CourseId" asp-route-lessonId="@Model.PreviousLessonId" class="btn btn-outline-secondary btn-sm">
+                            <i class="bi bi-arrow-right me-1"></i> الدرس السابق
+                        </a>
+                    }
+                    @if (Model.NextLessonId != null)
+                    {
+                        <a asp-action="Learn" asp-route-id="@Model.CourseId" asp-route-lessonId="@Model.NextLessonId" class="btn btn-outline-primary btn-sm">
+                            الدرس التالي <i class="bi bi-arrow-left ms-1"></i>
+                        </a>
+                    }
+                </div>
+
+                <form asp-action="SetCompleted" method="post" class="d-inline">
+                    <input type="hidden" name="courseId" value="@Model.CourseId" />
+                    <input type="hidden" name="lessonId" value="@Model.CurrentLessonId" />
+                    @if (Model.CurrentIsCompleted)
+                    {
+                        <input type="hidden" name="completed" value="false" />
+                        <button type="submit" class="btn btn-success"><i class="bi bi-check-all me-1"></i> مكتمل (اضغط للإلغاء)</button>
+                    }
+                    else
+                    {
+                        <input type="hidden" name="completed" value="true" />
+                        <button type="submit" class="btn btn-secondary-accent"><i class="bi bi-check-circle me-1"></i> تم إكمال الدرس</button>
+                    }
+                </form>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Model.CurrentDescription))
+            {
+                <div class="custom-card p-4">
+                    <h6 class="fw-bold">وصف الدرس وملاحظات المدرس:</h6>
+                    <p class="text-muted small mb-0" style="white-space:pre-line">@Model.CurrentDescription</p>
+                </div>
+            }
+        </div>
+
+        <div class="col-lg-4">
+            <div class="custom-card overflow-hidden">
+                <div class="p-3 bg-light border-bottom d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-collection-play me-1 text-primary-custom"></i> قائمة دروس الكورس</h6>
+                    <button class="btn btn-sm btn-outline-secondary d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#lessonsListCollapse">
+                        إظهار / إخفاء
+                    </button>
+                </div>
+                <div id="lessonsListCollapse" class="collapse show">
+                    @foreach (var l in Model.Lessons)
+                    {
+                        <a asp-action="Learn" asp-route-id="@Model.CourseId" asp-route-lessonId="@l.Id"
+                           class="lesson-item @(l.Id == Model.CurrentLessonId ? "active" : "")">
+                            <div>
+                                @if (l.IsCompleted)
+                                {
+                                    <i class="bi bi-check-circle-fill text-success me-2"></i>
+                                }
+                                else if (l.Id == Model.CurrentLessonId)
+                                {
+                                    <i class="bi bi-play-circle-fill text-primary-custom me-2"></i>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-circle text-muted me-2"></i>
+                                }
+                                <span>@l.OrderIndex. @l.Title</span>
+                            </div>
+                            @if (l.Id == Model.CurrentLessonId)
+                            {
+                                <span class="badge bg-primary">حالي</span>
+                            }
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}

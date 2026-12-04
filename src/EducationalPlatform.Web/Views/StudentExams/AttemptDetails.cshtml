@@ -1,0 +1,80 @@
+@model EducationalPlatform.Web.Models.ViewModels.Exam.AttemptDetailsViewModel
+
+@{
+    ViewData["Title"] = "تفاصيل المحاولة";
+    var statusText = Model.Status == "Graded" ? "تم التصحيح" : Model.Status == "Submitted" ? "بانتظار التصحيح" : "جاري الحل";
+    var statusCss = Model.Status == "Graded" ? "bg-success" : Model.Status == "Submitted" ? "bg-warning text-dark" : "bg-primary";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-1" dir="auto">تفاصيل المحاولة #@Model.AttemptNumber - @Model.ExamTitle</h3>
+        <span class="badge @statusCss me-2">@statusText</span>
+        <span class="small text-muted">الدرجة الكلية:
+            @if (Model.TotalScore.HasValue)
+            {
+                <strong class="text-success fs-6" dir="ltr">@Model.TotalScore.Value.ToString("0.##") / @Model.TotalMarks.ToString("0.##")</strong>
+            }
+            else
+            {
+                <strong class="text-muted">قيد التصحيح</strong>
+            }
+        </span>
+    </div>
+    <a asp-action="History" class="btn btn-outline-secondary btn-sm">العودة إلى محاولاتي</a>
+</div>
+
+<div class="custom-card p-4 mb-4">
+    <div class="row g-3">
+        <div class="col-md-4"><div class="small text-muted">الكورس</div><div class="fw-bold" dir="auto">@Model.CourseTitle</div></div>
+        <div class="col-md-4"><div class="small text-muted">وقت البدء</div><div class="fw-bold" dir="ltr" style="text-align:right">@Model.StartedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</div></div>
+        <div class="col-md-4"><div class="small text-muted">وقت التسليم</div><div class="fw-bold" dir="ltr" style="text-align:right">@(Model.SubmittedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? "لم يتم التسليم")</div></div>
+    </div>
+</div>
+
+<h5 class="fw-bold mb-3">إجاباتك</h5>
+
+@for (int i = 0; i < Model.Answers.Count; i++)
+{
+    var answer = Model.Answers[i];
+
+    <div class="custom-card p-4 mb-3">
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <span class="fw-bold" dir="auto">س@(i + 1): @answer.QuestionText</span>
+            <span class="badge bg-light text-dark border text-nowrap" dir="ltr">@(answer.Score?.ToString("0.##") ?? "-") / @answer.Marks.ToString("0.##") درجة</span>
+        </div>
+
+        @if (answer.QuestionType == "MCQ")
+        {
+            @if (!answer.Options.Any(o => o.IsSelected))
+            {
+                <div class="small text-muted">لم تختر أي إجابة.</div>
+            }
+            else
+            {
+                <div class="small fw-semibold mb-1">الإجابات التي اخترتها:</div>
+                <ul class="mb-0 small">
+                    @foreach (var option in answer.Options.Where(o => o.IsSelected))
+                    {
+                        <li dir="auto">@option.Text</li>
+                    }
+                </ul>
+            }
+        }
+        else
+        {
+            <div class="p-3 bg-light rounded-3 small mb-2">
+                <strong>إجابتك المكتوبة:</strong>
+                <span dir="auto">@(string.IsNullOrWhiteSpace(answer.EssayText) ? "لم تكتب أي إجابة." : answer.EssayText)</span>
+            </div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(answer.TeacherFeedback))
+        {
+            <div class="alert alert-info py-2 px-3 small mt-3 mb-0">
+                <i class="bi bi-chat-left-text-fill me-1"></i> <strong>ملاحظات المدرس:</strong>
+                <span dir="auto">@answer.TeacherFeedback</span>
+            </div>
+        }
+    </div>
+}
