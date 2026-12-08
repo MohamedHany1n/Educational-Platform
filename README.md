@@ -32,6 +32,7 @@ Built for the DEPI graduation project (Full Stack .NET track).
 ## Repository Structure
 
 - docs/ : project documentation (planning, requirements, design, testing)
+- database/ : database.sql, the full SQL script that creates all tables
 - src/ : source code
 
 ## Branching Strategy
@@ -80,6 +81,7 @@ Hardware
 
 Release: https://github.com/MohamedHany1n/Educational-Platform/releases/tag/v1.0.0
 (EducationalPlatform-v1.0.zip is the website, database.sql creates the tables.)
+The same script is also in this repository: database/database.sql
 
 1. Create an empty SQL Server database and run database.sql on it.
 2. Unzip the website and set these environment variables:
@@ -97,3 +99,8 @@ More details: docs/6-final/02-technical-documentation.md
 - [Analysis and Design](docs/4-analysis-design)
 - [Testing](docs/5-testing)
 - [Final Reports](docs/6-final)
+- [Project Documentation (PDF)](docs/6-final/Educational-Platform-Project-Documentation.pdf)
+- [API Documentation](docs/6-final/03-api-documentation.md)
+- [Presentation](docs/6-final/Educational-Platform-Presentation.pptx)
+- [Infographic](docs/6-final/Educational-Platform-Infographic.png)
+- [Database script](database/database.sql)
